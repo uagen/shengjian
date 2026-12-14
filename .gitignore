@@ -1,0 +1,12 @@
+.shengjian-config.json
+.shengjian-config.json.tmp
+.venv/
+models/onnx/
+models/zh_en/
+models/en_zh/
+models/downloads/
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+.DS_Store

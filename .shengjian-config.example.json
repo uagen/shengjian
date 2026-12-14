@@ -1,0 +1,14 @@
+{
+  "asr": {
+    "mode": "api",
+    "base_url": "https://api.openai.com/v1",
+    "model": "whisper-1",
+    "api_key": "sk-your-key-here"
+  },
+  "translation": {
+    "mode": "ai",
+    "base_url": "https://api.openai.com/v1",
+    "model": "gpt-4o-mini",
+    "api_key": "sk-your-key-here"
+  }
+}

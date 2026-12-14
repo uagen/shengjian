@@ -1,0 +1,6138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>声笺 · 实时翻译笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2326221c'/%3E%3Crect x='26' y='13' width='12' height='24' rx='6' fill='%23f7f0e4'/%3E%3Cpath d='M18 31a14 14 0 0 0 28 0M32 45v7' fill='none' stroke='%23f7f0e4' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f1ebe0;
+    --paper: #fffdf8;
+    --paper-soft: #faf6ed;
+    --ink: #26221c;
+    --ink-soft: #6f685c;
+    --ink-faint: #a49b8c;
+    --line: #e5dccd;
+    --line-strong: #d8cdbb;
+    --accent: #bf4d2f;
+    --accent-deep: #a43d23;
+    --accent-soft: #f6e5dc;
+    --moss: #68755c;
+    --shadow-lg: 0 30px 80px rgba(70, 52, 32, .13);
+    --shadow-sm: 0 8px 24px rgba(70, 52, 32, .07);
+    --radius-xl: 26px;
+    --font-ui: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    --font-serif: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --content-left: 54px;
+    --content-right: 120px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--font-ui);
+    color: var(--ink);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    width: 620px;
+    height: 620px;
+    top: -260px;
+    right: 4%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(207, 126, 88, .19), rgba(207, 126, 88, 0) 68%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    width: 560px;
+    height: 560px;
+    bottom: -300px;
+    left: -140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(104, 117, 92, .14), rgba(104, 117, 92, 0) 70%);
+    pointer-events: none;
+  }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  button { cursor: pointer; }
+
+  ::selection { background: rgba(191, 77, 47, .18); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────── */
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 22px 16px 14px;
+    border: 1px solid rgba(255, 255, 255, .62);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(180deg, rgba(255, 253, 248, .97), rgba(249, 244, 235, .95));
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .7);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 4px 20px;
+  }
+
+  .brand-mark {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #fbf5e9;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .16), transparent 55%),
+      linear-gradient(145deg, #383129, #211d18);
+    box-shadow: 0 8px 18px rgba(45, 35, 24, .23), inset 0 1px 0 rgba(255, 255, 255, .16);
+  }
+
+  .brand-mark svg { width: 21px; height: 21px; }
+
+  .brand-text { min-width: 0; }
+
+  .brand-name {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    margin-top: 2px;
+    color: var(--ink-faint);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 3.1px;
+  }
+
+  .help-btn {
+    margin-left: auto;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-faint);
+    transition: .18s ease;
+  }
+
+  .help-btn:hover {
+    color: var(--ink);
+    border-color: var(--line);
+    background: rgba(255, 255, 255, .6);
+  }
+
+  .help-btn svg { width: 17px; height: 17px; }
+
+  .new-note {
+    width: 100%;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 14px;
+    color: #fbf5e9;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(255, 255, 255, .11), transparent 48%),
+      linear-gradient(145deg, #332c24, #201c17);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    box-shadow: 0 10px 24px rgba(45, 35, 24, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+
+  .new-note:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px rgba(45, 35, 24, .25), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+
+  .new-note:active { transform: translateY(0); }
+
+  .new-note svg {
+    width: 17px;
+    height: 17px;
+    opacity: .85;
+  }
+
+  .new-note .plus-wrap {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .1);
+  }
+
+  .new-note .shortcut-hint {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: .5px;
+    color: rgba(251, 245, 233, .42);
+  }
+
+  .search-wrap {
+    position: relative;
+    margin: 14px 0 10px;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    transform: translateY(-50%);
+    color: var(--ink-faint);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px 0 36px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    outline: none;
+    background: rgba(239, 232, 220, .5);
+    color: var(--ink);
+    font-size: 12.5px;
+    transition: .2s ease;
+  }
+
+  .search-input::placeholder { color: var(--ink-faint); }
+
+  .search-input:focus {
+    border-color: rgba(191, 77, 47, .32);
+    background: rgba(255, 253, 248, .9);
+    box-shadow: 0 0 0 3px rgba(191, 77, 47, .07);
+  }
+
+  .list-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px 6px;
+    color: var(--ink-faint);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .list-label span:last-child {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: .5px;
+  }
+
+  .note-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 2px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(160, 145, 123, .28) transparent;
+  }
+
+  .note-list::-webkit-scrollbar { width: 5px; }
+  .note-list::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: rgba(160, 145, 123, .28);
+  }
+  .note-list::-webkit-scrollbar-track { background: transparent; }
+
+  .note-item {
+    position: relative;
+    width: 100%;
+    padding: 11px 12px 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    text-align: left;
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+
+  .note-item:hover {
+    background: rgba(255, 253, 248, .62);
+    border-color: rgba(229, 220, 205, .7);
+  }
+
+  .note-item.active {
+    background: rgba(255, 253, 248, .96);
+    border-color: rgba(208, 191, 167, .72);
+    box-shadow: 0 6px 18px rgba(70, 52, 32, .07), inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+
+  .note-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+
+  .note-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .note-title {
+    flex: 1;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note-date {
+    flex: none;
+    color: var(--ink-faint);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .2px;
+  }
+
+  .note-item.active .note-date { color: var(--accent); }
+
+  .note-snippet {
+    margin-top: 3px;
+    color: var(--ink-faint);
+    font-size: 11px;
+    line-height: 1.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .empty-list {
+    padding: 34px 14px;
+    color: var(--ink-faint);
+    font-size: 12px;
+    line-height: 1.8;
+    text-align: center;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 6px 2px;
+    border-top: 1px solid rgba(216, 205, 187, .62);
+    color: var(--ink-faint);
+    font-size: 10.5px;
+  }
+
+  .text-btn {
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    transition: color .16s ease;
+  }
+
+  .text-btn:hover { color: var(--accent); }
+
+  /* ── Main ────────────────────────────────────────── */
+
+  .main {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 9px 8px 18px;
+  }
+
+  .doc-head {
+    flex: 1;
+    min-width: 0;
+    padding-left: calc(var(--content-left) - 8px);
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-faint);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 16px;
+    height: 1px;
+    background: var(--accent);
+    opacity: .75;
+  }
+
+  .title-input {
+    width: 100%;
+    margin: 7px 0 5px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 33px;
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: .9px;
+    text-overflow: ellipsis;
+  }
+
+  .title-input::placeholder {
+    color: #b8ae9f;
+    opacity: 1;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 17px;
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #c4b8a5;
+  }
+
+  .save-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--moss);
+    transition: color .2s ease;
+  }
+
+  .save-state::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .8;
+  }
+
+  .save-state.saving { color: #a9844c; }
+  .save-state.saving::before { animation: blink 1s ease infinite; }
+
+  .save-state.error { color: var(--accent); }
+
+  @keyframes blink {
+    0%, 100% { opacity: .25; }
+    50% { opacity: 1; }
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+  }
+
+  .direction-btn {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, .55);
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  .direction-btn:hover {
+    background: rgba(255, 253, 248, .9);
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+
+  .direction-btn:disabled {
+    opacity: .5;
+    cursor: default;
+    transform: none;
+  }
+
+  .dir-label { line-height: 1; }
+  .dir-label.dir-target { color: var(--ink); font-weight: 600; letter-spacing: .4px; }
+
+  .dir-arrow {
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+    opacity: .8;
+  }
+
+  .icon-group {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, .55);
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    transition: .16s ease;
+  }
+
+  .icon-btn svg { width: 15.5px; height: 15.5px; }
+
+  .icon-btn:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .icon-btn:active { transform: scale(.93); }
+
+  .icon-btn:disabled {
+    opacity: .35;
+    cursor: default;
+    transform: none;
+  }
+
+  .record-btn {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 19px;
+    border: 0;
+    border-radius: 999px;
+    color: #fff8ee;
+    background:
+      radial-gradient(circle at 16% 10%, rgba(255, 255, 255, .18), transparent 42%),
+      linear-gradient(150deg, #ca5b3c, #b54527);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    box-shadow: 0 9px 22px rgba(181, 69, 39, .25), inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: transform .18s ease, box-shadow .18s ease, background .2s ease;
+    white-space: nowrap;
+  }
+
+  .record-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 13px 28px rgba(181, 69, 39, .3), inset 0 1px 0 rgba(255, 255, 255, .18);
+  }
+
+  .record-btn:active { transform: translateY(0); }
+
+  .rec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff6e9;
+    box-shadow: 0 0 0 4px rgba(255, 246, 233, .14);
+    transition: .2s ease;
+  }
+
+  .record-btn.is-recording {
+    background:
+      radial-gradient(circle at 16% 10%, rgba(255, 255, 255, .08), transparent 42%),
+      linear-gradient(150deg, #332c25, #211d18);
+    box-shadow: 0 10px 26px rgba(40, 32, 24, .28), inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+
+  .record-btn.is-recording .rec-dot {
+    background: #e87352;
+    box-shadow: 0 0 0 0 rgba(232, 115, 82, .55);
+    animation: rec-pulse 1.6s cubic-bezier(.4, 0, .6, 1) infinite;
+  }
+
+  .record-btn.unsupported { filter: grayscale(.55); }
+
+  @keyframes rec-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(232, 115, 82, .45); }
+    70% { box-shadow: 0 0 0 7px rgba(232, 115, 82, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(232, 115, 82, 0); }
+  }
+
+  .editor-card {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(180deg, rgba(255, 254, 250, .98), rgba(253, 249, 242, .97));
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .9);
+    overflow: hidden;
+  }
+
+  .editor-card::before {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: calc(var(--content-left) - 4px);
+    width: 36px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
+    opacity: .82;
+  }
+
+  .editor-card::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .55), transparent 55%);
+  }
+
+  .bilingual {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .pane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane-target {
+    border-left: 1px solid rgba(216, 205, 187, .65);
+    background: linear-gradient(180deg, rgba(250, 246, 237, .72), rgba(253, 249, 242, .3));
+  }
+
+  .pane-head {
+    flex: none;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 28px 0 var(--content-left);
+    border-bottom: 1px solid rgba(229, 220, 205, .68);
+    background: rgba(255, 253, 248, .38);
+  }
+
+  .pane-target .pane-head {
+    padding-left: 30px;
+    padding-right: 26px;
+  }
+
+  .pane-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 1.3px;
+    white-space: nowrap;
+  }
+
+  .pane-dot {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .pane-dot.target { background: var(--moss); }
+
+  .pane-lang {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(233, 225, 212, .58);
+    color: var(--ink-faint);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .4px;
+  }
+
+  .pane-hint {
+    flex: none;
+    color: var(--ink-faint);
+    font-size: 9.5px;
+    letter-spacing: .8px;
+    opacity: .8;
+  }
+
+  .pane-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .translate-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--moss);
+    font-size: 9.5px;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    transition: color .2s ease;
+  }
+
+  .state-dot {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .translate-state.translating { color: #a9844c; }
+  .translate-state.translating .state-dot { animation: blink 1s ease infinite; }
+  .translate-state.stale { color: #a9844c; }
+  .translate-state.error { color: var(--accent); }
+  .translate-state.offline { color: var(--ink-faint); }
+
+  .mini-btn {
+    flex: none;
+    height: 27px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 9px;
+    border: 1px solid rgba(216, 205, 187, .8);
+    border-radius: 8px;
+    background: rgba(255, 253, 248, .55);
+    color: var(--ink-soft);
+    font-size: 9.5px;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    transition: .16s ease;
+  }
+
+  .mini-btn svg { width: 12px; height: 12px; opacity: .8; }
+
+  .mini-btn:hover {
+    color: var(--accent);
+    border-color: rgba(191, 77, 47, .3);
+    background: rgba(255, 253, 248, .95);
+  }
+
+  .mini-btn:disabled {
+    opacity: .45;
+    cursor: default;
+    color: var(--ink-soft);
+    border-color: var(--line);
+  }
+
+  .note-text {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 30px 28px 72px var(--content-left);
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 16.5px;
+    font-weight: 400;
+    line-height: 2.02;
+    letter-spacing: .22px;
+    caret-color: var(--accent);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(160, 145, 123, .3) transparent;
+    transition: padding-bottom .3s ease;
+  }
+
+  .pane-target .note-text {
+    padding: 30px 28px 72px 30px;
+    color: #3a342c;
+    font-size: 16px;
+  }
+
+  .note-text::placeholder {
+    color: #b9af9f;
+    opacity: 1;
+  }
+
+  .note-text::-webkit-scrollbar { width: 7px; }
+  .note-text::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: rgba(160, 145, 123, .25);
+  }
+  .note-text::-webkit-scrollbar-track { background: transparent; }
+
+  .editor-card.is-recording .note-text { padding-bottom: 180px; }
+
+  .record-dock {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    bottom: 24px;
+    width: min(720px, calc(100% - 56px));
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 14px 12px 17px;
+    border: 1px solid rgba(255, 255, 255, .085);
+    border-radius: 18px;
+    color: #f7f0e4;
+    background:
+      radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, .075), transparent 50%),
+      linear-gradient(145deg, #2c2620, #1f1b17);
+    box-shadow: 0 24px 60px rgba(28, 22, 16, .34), inset 0 1px 0 rgba(255, 255, 255, .08);
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(.985);
+    pointer-events: none;
+    transition: opacity .26s ease, transform .26s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .record-dock.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    pointer-events: auto;
+  }
+
+  .wave {
+    flex: none;
+    width: 96px;
+    height: 34px;
+    display: block;
+  }
+
+  .dock-info {
+    flex: 1;
+    min-width: 0;
+    padding-right: 4px;
+  }
+
+  .dock-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c5b9a7;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e87352;
+    box-shadow: 0 0 0 0 rgba(232, 115, 82, .5);
+    animation: rec-pulse 1.6s cubic-bezier(.4, 0, .6, 1) infinite;
+  }
+
+  #timer {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: .4px;
+    color: #e9ddcc;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #dockStatus {
+    color: #8e8170;
+    letter-spacing: 1.4px;
+  }
+
+  .dock-interim {
+    margin-top: 4px;
+    color: #faf3e7;
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-height: 19px;
+  }
+
+  .dock-interim.empty {
+    color: #877a68;
+    font-size: 12px;
+  }
+
+  .dock-stop {
+    flex: none;
+    width: 37px;
+    height: 37px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #f7f0e4;
+    transition: transform .16s ease, background .16s ease;
+  }
+
+  .dock-stop span {
+    width: 10px;
+    height: 10px;
+    border-radius: 2.5px;
+    background: #26211b;
+  }
+
+  .dock-stop:hover {
+    transform: scale(1.06);
+    background: #fffaf1;
+  }
+
+  .dock-stop:active { transform: scale(.96); }
+
+  .statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 9px 0;
+    color: #948a7a;
+    font-size: 10.5px;
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-left svg {
+    width: 12px;
+    height: 12px;
+    opacity: .75;
+  }
+
+  .status-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  kbd {
+    min-width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 1px solid rgba(196, 184, 165, .55);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: rgba(255, 253, 248, .55);
+    color: #7d7466;
+    font-family: var(--font-ui);
+    font-size: 9px;
+  }
+
+  .sep { margin: 0 3px; opacity: .55; }
+
+  /* ── Dialogs / toast ─────────────────────────────── */
+
+  .modal {
+    width: min(480px, calc(100vw - 36px));
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 22px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 35px 100px rgba(40, 30, 20, .3);
+  }
+
+  .modal::backdrop {
+    background: rgba(36, 29, 22, .4);
+  }
+
+  .modal-inner { padding: 26px 28px 24px; }
+
+  .help-modal { width: min(540px, calc(100vw - 36px)); }
+
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .modal-eyebrow {
+    color: var(--accent);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2.4px;
+  }
+
+  .modal h2 {
+    margin: 7px 0 0;
+    font-family: var(--font-serif);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    line-height: 1.35;
+  }
+
+  .modal-close {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    margin-top: -2px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 18px;
+    line-height: 1;
+    transition: .16s ease;
+  }
+
+  .modal-close:hover { background: var(--paper-soft); color: var(--ink); }
+
+  .help-list {
+    list-style: none;
+    margin: 22px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .help-list li {
+    display: flex;
+    gap: 13px;
+  }
+
+  .help-list .num {
+    flex: none;
+    width: 25px;
+    padding-top: 1px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+
+  .help-list b {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .help-list p {
+    margin: 3px 0 0;
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    line-height: 1.75;
+  }
+
+  .help-note {
+    margin-top: 20px;
+    padding: 11px 13px;
+    border: 1px solid rgba(216, 205, 187, .65);
+    border-radius: 10px;
+    background: var(--paper-soft);
+    color: var(--ink-soft);
+    font-size: 10.8px;
+    line-height: 1.7;
+  }
+
+  .modal-primary {
+    width: 100%;
+    height: 42px;
+    margin-top: 20px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #35302a, #221e19);
+    color: #fbf5e9;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    transition: .18s ease;
+  }
+
+  .modal-primary:hover { transform: translateY(-1px); }
+
+  .confirm-modal .modal-inner {
+    padding-top: 30px;
+    text-align: center;
+  }
+
+  .confirm-icon {
+    width: 47px;
+    height: 47px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .confirm-icon svg { width: 21px; height: 21px; }
+
+  .confirm-modal h2 {
+    margin-top: 0;
+    font-size: 22px;
+  }
+
+  .confirm-modal p {
+    margin: 9px auto 0;
+    max-width: 330px;
+    color: var(--ink-soft);
+    font-size: 12px;
+    line-height: 1.75;
+    word-break: break-word;
+  }
+
+  .confirm-modal p strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .confirm-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 22px;
+  }
+
+  .btn-ghost, .btn-danger {
+    flex: 1;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: .16s ease;
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+  }
+
+  .btn-ghost:hover { background: var(--paper-soft); color: var(--ink); }
+
+  .btn-danger {
+    border: 0;
+    background: var(--accent);
+    color: #fff8ee;
+  }
+
+  .btn-danger:hover { background: var(--accent-deep); }
+
+  .toast {
+    position: fixed;
+    z-index: 90;
+    left: 50%;
+    bottom: 28px;
+    max-width: min(560px, calc(100vw - 40px));
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 999px;
+    color: #faf3e7;
+    background: rgba(34, 28, 22, .95);
+    box-shadow: 0 16px 44px rgba(35, 25, 15, .26);
+    font-size: 12px;
+    line-height: 1.55;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .toast.actionable {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .toast.actionable::after {
+    content: "撤销";
+    margin-left: 8px;
+    color: #e8a184;
+    font-weight: 600;
+  }
+
+  /* ── Live captions ───────────────────────────────── */
+
+  .caption-btn {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, .55);
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    white-space: nowrap;
+    transition: .16s ease;
+  }
+
+  .caption-btn svg { width: 15px; height: 15px; opacity: .8; }
+
+  .caption-btn:hover {
+    color: var(--accent);
+    border-color: rgba(191, 77, 47, .3);
+    background: #fffdf8;
+  }
+
+  .caption-view {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: none;
+    flex-direction: column;
+    color: #f4ede1;
+    background:
+      radial-gradient(85% 65% at 10% 0%, rgba(191, 77, 47, .13), transparent 55%),
+      radial-gradient(75% 60% at 100% 100%, rgba(104, 117, 92, .12), transparent 60%),
+      #16120e;
+    --caption-scale: 1;
+  }
+
+  .caption-view.open { display: flex; }
+  .caption-view:focus,
+  .caption-view:focus-visible { outline: none; }
+  body.captions-open { overflow: hidden; }
+  body.captions-open .app { visibility: hidden; }
+
+  .caption-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 15px 26px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(20, 16, 12, .55);
+  }
+
+  .caption-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .caption-logo {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 11px;
+    background: linear-gradient(145deg, #3a2a20, #241c16);
+    color: #f7e9d7;
+    font-family: var(--font-serif);
+    font-size: 18px;
+  }
+
+  .caption-brand-text { min-width: 0; }
+
+  .caption-kicker {
+    color: #a89a86;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 2.2px;
+  }
+
+  .caption-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .caption-title {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .caption-note-title {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #978a78;
+    font-size: 11.5px;
+  }
+
+  .caption-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 5px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 999px;
+    color: #b8ab98;
+    font-size: 9.5px;
+    letter-spacing: .4px;
+    white-space: nowrap;
+  }
+
+  .caption-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #75695b;
+  }
+
+  .caption-live.active {
+    color: #f0b79c;
+    border-color: rgba(232, 115, 82, .25);
+    background: rgba(232, 115, 82, .08);
+  }
+
+  .caption-live.active .caption-live-dot {
+    background: #e87352;
+    animation: rec-pulse 1.6s cubic-bezier(.4, 0, .6, 1) infinite;
+  }
+
+  .caption-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .caption-tool {
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .04);
+    color: #cfc4b3;
+    font-size: 10.5px;
+    transition: .16s ease;
+  }
+
+  .caption-tool:hover {
+    color: #fff6e8;
+    border-color: rgba(255, 255, 255, .25);
+    background: rgba(255, 255, 255, .08);
+  }
+
+  .caption-font {
+    width: 37px;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .caption-record {
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #c4552d;
+    color: #fff6ea;
+    font-size: 11px;
+    font-weight: 600;
+    transition: .16s ease;
+  }
+
+  .caption-record:hover { background: #d4633f; }
+
+  .caption-record.is-recording {
+    color: #2a221b;
+    background: #f0e6d6;
+  }
+
+  .caption-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 23px clamp(20px, 6vw, 90px) 18px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .14) transparent;
+  }
+
+  .caption-body::-webkit-scrollbar { width: 7px; }
+  .caption-body::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .14);
+  }
+  .caption-body::-webkit-scrollbar-track { background: transparent; }
+
+  .caption-segments {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .caption-item {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, .065);
+    opacity: .86;
+    transition: opacity .2s ease, background .2s ease;
+  }
+
+  .caption-item.current {
+    opacity: 1;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(191, 77, 47, .1), transparent 65%);
+  }
+
+  .caption-time {
+    padding-top: 6px;
+    color: #8c7f6e;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: .3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .caption-source {
+    color: #f7f0e4;
+    font-size: calc(29px * var(--caption-scale));
+    line-height: 1.5;
+    letter-spacing: .2px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .caption-translation {
+    margin-top: 5px;
+    color: #f0a27d;
+    font-size: calc(24px * var(--caption-scale));
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .caption-translation.pending {
+    color: #8d7f6d;
+    font-size: calc(15px * var(--caption-scale));
+    font-style: italic;
+  }
+
+  .caption-translation.error {
+    color: #d8785b;
+    font-size: calc(15px * var(--caption-scale));
+  }
+
+  .caption-empty {
+    max-width: 520px;
+    margin: 11vh auto 0;
+    text-align: center;
+    color: #9e917f;
+  }
+
+  .caption-empty-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .03);
+    color: #b7a58f;
+  }
+
+  .caption-empty-icon svg { width: 25px; height: 25px; }
+
+  .caption-empty-title {
+    color: #e9dfd0;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    letter-spacing: 1px;
+  }
+
+  .caption-empty p {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .caption-bottom {
+    flex: none;
+    position: relative;
+    padding: 0 clamp(20px, 6vw, 90px) 12px;
+  }
+
+  .caption-interim {
+    width: 100%;
+    max-width: 1100px;
+    min-height: 26px;
+    margin: 0 auto;
+    padding: 8px 0;
+    overflow: hidden;
+    color: #b8aa96;
+    font-size: calc(17px * var(--caption-scale));
+    font-style: italic;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .caption-interim:empty { display: none; }
+
+  .caption-latest {
+    position: fixed;
+    right: 28px;
+    bottom: 56px;
+    z-index: 81;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 999px;
+    background: rgba(30, 24, 18, .9);
+    color: #e9ddcc;
+    font-size: 10.5px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .25);
+  }
+
+  .caption-latest:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, .3);
+  }
+
+  /* ── API settings ────────────────────────────────── */
+
+  .settings-modal {
+    width: min(700px, calc(100vw - 36px));
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+
+  .settings-modal .modal-inner { padding: 26px 30px 24px; }
+
+  .settings-intro {
+    margin: 13px 0 20px;
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    line-height: 1.75;
+  }
+
+  .settings-section {
+    padding: 18px 0 4px;
+    border-top: 1px solid var(--line);
+  }
+
+  .settings-section:first-of-type { padding-top: 0; border-top: 0; }
+
+  .settings-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .settings-kicker {
+    color: var(--accent);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 1.7px;
+  }
+
+  .settings-section h3 {
+    margin: 4px 0 12px;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: .4px;
+  }
+
+  .api-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-faint);
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  .api-chip::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .api-chip.configured {
+    color: var(--moss);
+    border-color: rgba(104, 117, 92, .26);
+    background: rgba(104, 117, 92, .06);
+  }
+
+  .mode-switch {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 14px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--paper-soft);
+  }
+
+  .mode-switch label {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mode-switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .mode-switch span {
+    height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--ink-soft);
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+  }
+
+  .mode-switch input:checked + span {
+    color: #fbf5e9;
+    background: var(--ink);
+    box-shadow: 0 4px 10px rgba(40, 32, 24, .15);
+  }
+
+  .mode-switch input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .72fr);
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field-wide { grid-column: 1 / -1; }
+
+  .field > span {
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .4px;
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    background: rgba(255, 255, 255, .55);
+    color: var(--ink);
+    font-size: 11.5px;
+    transition: .16s ease;
+  }
+
+  .field textarea {
+    height: auto;
+    min-height: 82px;
+    padding: 9px 11px;
+    line-height: 1.65;
+    resize: vertical;
+  }
+
+  .glossary-field { margin-top: 12px; }
+
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--ink-faint); }
+
+  .field input:focus,
+  .field textarea:focus {
+    border-color: rgba(191, 77, 47, .4);
+    background: #fffdf8;
+    box-shadow: 0 0 0 3px rgba(191, 77, 47, .07);
+  }
+
+  .field-foot {
+    min-height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    color: var(--ink-faint);
+    font-size: 10px;
+  }
+
+  .field-foot-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .link-btn {
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 10px;
+    cursor: pointer;
+  }
+
+  .link-btn:hover { text-decoration: underline; }
+
+  .field-note {
+    margin: 7px 0 0;
+    color: var(--ink-faint);
+    font-size: 10px;
+    line-height: 1.65;
+  }
+
+  .field-note code,
+  .key-safety code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(233, 225, 212, .6);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border: 1px solid rgba(216, 205, 187, .65);
+    border-radius: 9px;
+    background: rgba(250, 246, 237, .65);
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    line-height: 1.6;
+    cursor: pointer;
+  }
+
+  .check-row input {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .data-note {
+    margin: 0 0 11px;
+    color: var(--ink-faint);
+    font-size: 10px;
+    line-height: 1.65;
+  }
+
+  .data-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-secondary {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .5);
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    transition: .16s ease;
+  }
+
+  .btn-secondary:hover {
+    color: var(--accent);
+    border-color: rgba(191, 77, 47, .3);
+    background: #fffdf8;
+  }
+
+  .settings-error {
+    display: none;
+    margin-top: 14px;
+    padding: 9px 11px;
+    border: 1px solid rgba(191, 77, 47, .25);
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .settings-error.show { display: block; }
+
+  .settings-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .key-safety {
+    max-width: 390px;
+    color: var(--ink-faint);
+    font-size: 9.5px;
+    line-height: 1.65;
+  }
+
+  .settings-actions {
+    flex: none;
+    display: flex;
+    gap: 8px;
+  }
+
+  .settings-actions .btn-ghost {
+    flex: none;
+    height: 38px;
+    padding: 0 16px;
+  }
+
+  .btn-primary {
+    height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #35302a, #221e19);
+    color: #fbf5e9;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: .16s ease;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); }
+
+  .btn-primary:disabled {
+    opacity: .55;
+    cursor: default;
+    transform: none;
+  }
+
+  /* ── Export dialog ───────────────────────────────── */
+
+  .export-modal { width: min(520px, calc(100vw - 36px)); }
+  .export-modal .modal-inner { padding: 26px 28px 22px; }
+
+  .export-subtitle {
+    margin: 9px 0 18px;
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .export-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 14px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .5);
+    text-align: left;
+    transition: border-color .16s ease, background .16s ease, transform .16s ease, box-shadow .16s ease;
+  }
+
+  .export-option:hover {
+    border-color: rgba(191, 77, 47, .32);
+    background: #fffdf8;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .export-format-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .export-format-icon.md {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .export-format-icon.docx {
+    color: #fbf5e9;
+    background: linear-gradient(145deg, #718063, #56634d);
+    font-family: var(--font-serif);
+    font-size: 19px;
+  }
+
+  .export-format-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .export-format-info strong {
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .export-format-info small {
+    color: var(--ink-faint);
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+
+  .export-option > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--ink-faint);
+  }
+
+  .export-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 9px 11px;
+    border: 1px solid rgba(216, 205, 187, .65);
+    border-radius: 9px;
+    background: rgba(250, 246, 237, .65);
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    line-height: 1.6;
+    cursor: pointer;
+  }
+
+  .export-check-row[hidden] { display: none; }
+
+  .export-check-row input {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .export-note {
+    margin: 14px 0 0;
+    color: var(--ink-faint);
+    font-size: 10px;
+    line-height: 1.6;
+  }
+
+  /* ── Responsive ──────────────────────────────────── */
+
+  @media (max-width: 1120px) {
+    :root { --content-left: 44px; --content-right: 64px; }
+    .app { grid-template-columns: 260px minmax(0, 1fr); gap: 14px; }
+    .topbar { flex-direction: column; gap: 4px; padding-bottom: 14px; }
+    .top-actions { width: 100%; justify-content: flex-start; padding-top: 10px; }
+    .record-btn { margin-left: auto; }
+  }
+
+  @media (max-width: 900px) {
+    .bilingual { flex-direction: column; }
+    .pane-target {
+      border-left: 0;
+      border-top: 1px solid rgba(216, 205, 187, .7);
+    }
+    .pane-head,
+    .pane-target .pane-head {
+      height: 42px;
+      padding-left: 26px;
+      padding-right: 22px;
+    }
+    .note-text,
+    .pane-target .note-text {
+      padding: 20px 24px 66px 26px;
+      font-size: 15.5px;
+      line-height: 1.92;
+    }
+    .editor-card.is-recording .note-text { padding-bottom: 170px; }
+  }
+
+  @media (max-width: 760px) {
+    :root { --content-left: 24px; --content-right: 24px; }
+    body { overflow: auto; }
+    .app {
+      height: auto;
+      min-height: 100vh;
+      grid-template-columns: 1fr;
+      padding: 10px;
+      gap: 10px;
+    }
+    .sidebar {
+      max-height: 42vh;
+      padding: 16px 12px 10px;
+    }
+    .brand { padding-bottom: 12px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+    .brand-name { font-size: 21px; }
+    .new-note { height: 42px; }
+    .search-wrap { margin-top: 10px; }
+    .list-label { display: none; }
+    .main { min-height: 72vh; }
+    .topbar { padding: 4px 4px 11px; }
+    .doc-head { padding-left: calc(var(--content-left) - 4px); }
+    .title-input { font-size: 26px; }
+    .top-actions { gap: 7px; }
+    .direction-btn { height: 38px; padding: 0 11px; gap: 6px; }
+    .icon-btn { width: 30px; height: 30px; }
+    .record-btn { height: 40px; padding: 0 16px; }
+    .editor-card { min-height: 62vh; border-radius: 20px; }
+    .pane-head,
+    .pane-target .pane-head {
+      height: 40px;
+      padding-left: 20px;
+      padding-right: 16px;
+      gap: 7px;
+    }
+    .pane-hint { display: none; }
+    .pane-label { gap: 6px; letter-spacing: .8px; }
+    .pane-actions { gap: 6px; }
+    .mini-btn { height: 25px; padding: 0 7px; }
+    .mini-btn svg { width: 11px; height: 11px; }
+    .translate-state { font-size: 9px; }
+    .note-text,
+    .pane-target .note-text {
+      padding: 16px 20px 60px;
+      font-size: 15px;
+      line-height: 1.9;
+    }
+    .editor-card.is-recording .note-text { padding-bottom: 176px; }
+    .record-dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      width: auto;
+      gap: 10px;
+      padding: 11px 12px;
+      transform: translateY(14px) scale(.985);
+      z-index: 30;
+    }
+    .record-dock.show { transform: translateY(0) scale(1); }
+    .wave { width: 58px; }
+    .dock-interim { font-size: 11.5px; }
+    .statusbar { padding: 9px 4px 8px; }
+    .status-right { display: none; }
+    .toast { bottom: 18px; }
+    .caption-btn { height: 38px; padding: 0 10px; }
+    .caption-head { padding: 10px 14px; gap: 8px; }
+    .caption-note-title { display: none; }
+    .caption-title { font-size: 16px; }
+    .caption-kicker { font-size: 7.5px; }
+    .caption-brand { gap: 8px; }
+    .caption-logo { width: 31px; height: 31px; font-size: 16px; }
+    .caption-live { margin-left: 0; }
+    .caption-controls { gap: 4px; }
+    .caption-tool { height: 30px; padding: 0 8px; font-size: 10px; }
+    .caption-font { width: 32px; }
+    .caption-record { height: 32px; padding: 0 11px; font-size: 10.5px; }
+    .caption-body { padding: 16px 14px; }
+    .caption-item { grid-template-columns: 1fr; gap: 4px; padding: 13px 6px; }
+    .caption-time { padding-top: 0; font-size: 9.5px; }
+    .caption-source { font-size: calc(21px * var(--caption-scale)); line-height: 1.45; }
+    .caption-translation { font-size: calc(18px * var(--caption-scale)); }
+    .caption-bottom { padding: 0 14px 8px; }
+    .caption-interim { font-size: calc(14px * var(--caption-scale)); }
+    .caption-latest { right: 14px; bottom: 48px; }
+    .settings-modal .modal-inner { padding: 22px 20px 20px; }
+    .export-modal .modal-inner { padding: 22px 20px 20px; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .settings-foot {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .key-safety { max-width: none; }
+    .settings-actions { justify-content: flex-end; }
+    .settings-actions .btn-primary { flex: 1; }
+    .settings-actions .btn-ghost { flex: 0 0 auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path>
+          <path d="M12 18v3.5"></path>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">声笺</div>
+        <div class="brand-sub">VOICE &amp; TRANSLATE</div>
+      </div>
+      <button id="helpBtn" class="help-btn" type="button" title="使用帮助" aria-label="使用帮助">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.7 9.4a2.4 2.4 0 1 1 3.1 2.9c-.8.3-1 .9-1 1.7"></path>
+          <path d="M12 17.2h.01"></path>
+        </svg>
+      </button>
+    </div>
+
+    <button id="newNoteBtn" class="new-note" type="button">
+      <span class="plus-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+      </span>
+      新建笔记
+      <span class="shortcut-hint">ALT N</span>
+    </button>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="M16 16l4 4"></path>
+      </svg>
+      <label class="sr-only" for="searchInput">搜索笔记</label>
+      <input id="searchInput" class="search-input" type="search" placeholder="搜索标题或内容…" autocomplete="off">
+    </div>
+
+    <div class="list-label"><span>全部笔记</span><span id="listCount">0</span></div>
+    <div id="noteList" class="note-list"></div>
+
+    <div class="sidebar-footer">
+      <span id="noteCount">0 条笔记</span>
+      <button id="exportAllBtn" class="text-btn" type="button">导出全部</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="doc-head">
+        <div class="eyebrow">实时翻译 · LIVE NOTE</div>
+        <label class="sr-only" for="titleInput">笔记标题</label>
+        <input id="titleInput" class="title-input" type="text" placeholder="未命名笔记" maxlength="120" autocomplete="off">
+        <div class="meta-row">
+          <span id="dateLabel"></span>
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span id="charCount">0 字</span>
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span id="saveState" class="save-state">已保存</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="directionBtn" class="direction-btn" type="button" title="切换翻译方向" aria-label="切换翻译方向">
+          <span class="dir-label" id="dirSourceLabel">中</span>
+          <svg class="dir-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12h15"></path>
+            <path d="M13.5 6.5L19 12l-5.5 5.5"></path>
+          </svg>
+          <span class="dir-label dir-target" id="dirTargetLabel">EN</span>
+        </button>
+
+        <div class="icon-group">
+          <button id="copyBtn" class="icon-btn" type="button" title="复制笔记" aria-label="复制笔记">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"></rect>
+              <path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"></path>
+            </svg>
+          </button>
+          <button id="exportBtn" class="icon-btn" type="button" title="导出这条笔记" aria-label="导出这条笔记">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3.5v11"></path>
+              <path d="M8 10.5l4 4 4-4"></path>
+              <path d="M4.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"></path>
+            </svg>
+          </button>
+          <button id="deleteBtn" class="icon-btn" type="button" title="删除这条笔记" aria-label="删除这条笔记">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 7h15"></path>
+              <path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"></path>
+              <path d="M6.5 7l.8 12.1a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7L17.5 7"></path>
+              <path d="M10 11v5.5M14 11v5.5"></path>
+            </svg>
+          </button>
+          <button id="settingsBtn" class="icon-btn" type="button" title="API 设置" aria-label="API 设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <button id="captionBtn" class="caption-btn" type="button" title="打开实时字幕">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect>
+            <path d="M7 13h4M13 13h4M7 16h6"></path>
+          </svg>
+          <span>字幕</span>
+        </button>
+
+        <button id="recordBtn" class="record-btn" type="button" aria-pressed="false">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="recordLabel">开始记录</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="editor-card" id="editorCard">
+      <div class="bilingual">
+        <div class="pane pane-source">
+          <div class="pane-head">
+            <div class="pane-label">
+              <span class="pane-dot" aria-hidden="true"></span>
+              原文
+              <span class="pane-lang" id="sourceLangLabel">中文</span>
+            </div>
+            <span class="pane-hint" id="sourceHint">语音转写</span>
+          </div>
+          <label class="sr-only" for="editor">原文</label>
+          <textarea id="editor" class="note-text" placeholder="点击「开始记录」，说的话会实时转写在这里…" spellcheck="false"></textarea>
+        </div>
+
+        <div class="pane pane-target">
+          <div class="pane-head">
+            <div class="pane-label">
+              <span class="pane-dot target" aria-hidden="true"></span>
+              译文
+              <span class="pane-lang" id="targetLangLabel">English</span>
+            </div>
+            <div class="pane-actions">
+              <span id="translateState" class="translate-state ready">
+                <span class="state-dot" aria-hidden="true"></span>
+                <span id="translateStateText">本地翻译</span>
+              </span>
+              <button id="retranslateBtn" class="mini-btn" type="button" title="翻译或重新翻译全文">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3.5l1.5 4.4 4.4 1.5-4.4 1.5L12 15.3l-1.5-4.4L6.1 9.4l4.4-1.5L12 3.5z"></path>
+                  <path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"></path>
+                </svg>
+                <span id="retranslateLabel">全文翻译</span>
+              </button>
+            </div>
+          </div>
+          <label class="sr-only" for="translationEditor">译文</label>
+          <textarea id="translationEditor" class="note-text" placeholder="译文会随着记录实时出现在这里，也可以手动修改…" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div id="recordDock" class="record-dock" aria-hidden="true">
+        <canvas id="waveCanvas" class="wave" width="96" height="34" aria-hidden="true"></canvas>
+        <div class="dock-info">
+          <div class="dock-meta">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="timer">00:00</span>
+            <span id="dockStatus">正在聆听</span>
+          </div>
+          <div id="interimText" class="dock-interim empty">说出你的想法…</div>
+        </div>
+        <button id="dockStopBtn" class="dock-stop" type="button" aria-label="停止记录">
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <div class="statusbar">
+      <span class="status-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="10.5" width="14" height="9.5" rx="2"></rect>
+          <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"></path>
+        </svg>
+        <span id="engineStatus">本地开源翻译 · 笔记仅保存在本机</span>
+      </span>
+      <span class="status-right">
+        <kbd>Ctrl</kbd><span>+</span><kbd>S</kbd> 保存
+        <span class="sep">·</span>
+        <kbd>Esc</kbd> 停止记录
+      </span>
+    </div>
+  </main>
+</div>
+
+<section id="captionView" class="caption-view" tabindex="-1" aria-hidden="true" aria-label="实时字幕">
+  <header class="caption-head">
+    <div class="caption-brand">
+      <span class="caption-logo" aria-hidden="true">声</span>
+      <div class="caption-brand-text">
+        <div class="caption-kicker">LIVE CAPTIONS</div>
+        <div class="caption-title-row">
+          <span class="caption-title">实时字幕</span>
+          <span id="captionNoteTitle" class="caption-note-title"></span>
+        </div>
+      </div>
+      <span id="captionLive" class="caption-live">
+        <span class="caption-live-dot" aria-hidden="true"></span>
+        <span id="captionStatusText">待机</span>
+      </span>
+    </div>
+    <div class="caption-controls">
+      <button id="captionFontDown" class="caption-tool caption-font" type="button" title="减小字号" aria-label="减小字号">A−</button>
+      <button id="captionFontUp" class="caption-tool caption-font" type="button" title="增大字号" aria-label="增大字号">A+</button>
+      <button id="captionRecordBtn" class="caption-record" type="button">开始记录</button>
+      <button id="captionFullscreenBtn" class="caption-tool" type="button">全屏</button>
+      <button id="captionCloseBtn" class="caption-tool" type="button">关闭</button>
+    </div>
+  </header>
+  <div id="captionBody" class="caption-body">
+    <div id="captionEmpty" class="caption-empty">
+      <div class="caption-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"></path>
+        </svg>
+      </div>
+      <div class="caption-empty-title">等待第一句话</div>
+      <p>开始记录后，原文和译文会按句子出现在这里。</p>
+    </div>
+    <div id="captionSegments" class="caption-segments" aria-live="polite"></div>
+  </div>
+  <div class="caption-bottom">
+    <button id="captionLatestBtn" class="caption-latest" type="button" hidden>回到最新</button>
+    <div id="captionInterim" class="caption-interim" aria-live="polite"></div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="helpDialog" class="modal help-modal">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">使用指南</div>
+        <h2>把声音，译成两种语言</h2>
+      </div>
+      <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <ol class="help-list">
+      <li>
+        <span class="num">01</span>
+        <div><b>允许使用麦克风</b><p>点击「开始记录」，浏览器会请求麦克风权限，请选择「允许」。如果曾拒绝，点击地址栏左侧的锁形图标重新开启；仍然无声时，请在 Windows「设置 → 隐私和安全性 → 麦克风 / 语音」中检查权限与「在线语音识别」开关。</p></div>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div><b>推荐用 Microsoft Edge 打开</b><p>Windows 11 自带的 Edge 对中文语音识别支持最好、最稳定。使用 Chrome 时需要能访问 Google 的语音服务。</p></div>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div><b>边说边译</b><p>点击顶部中间的「中 → EN」可以切换翻译方向。说话时原文在左、译文在右实时生成；译文可以直接修改，停止后两种文字一起自动保存。手动修改原文后停顿约 1 秒也会自动重译。已有内容时切换方向会新建一篇笔记，不会改动当前内容。点顶部「字幕」可以打开全屏逐句双语字幕，适合会议或课堂展示。</p></div>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <div><b>翻译方式可切换</b><p>默认使用本机开源模型 OPUS-MT；点右上角齿轮可接入 OpenAI 兼容的 AI 翻译 API，语音识别也可以切换为云端 Whisper。API Key 只保存在本机配置文件里。机器翻译可能不准确，可以用「全文翻译」重译或直接校对。</p></div>
+      </li>
+    </ol>
+    <div class="help-note">语音识别可在设置中切换浏览器、云端 Whisper 或讯飞流式（中/英文）；讯飞模式需要在设置里填写 APPID、APIKey、APISecret。启用云端服务后，录音/文本会发送到你配置的 API，可能产生服务费用。笔记始终只保存在本机，清理浏览器数据前请先导出备份。</div>
+    <button class="modal-primary" type="button" data-close>开始使用</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog" class="modal settings-modal">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">API 设置</div>
+        <h2>接入云端能力</h2>
+      </div>
+      <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <p class="settings-intro">语音识别可以接入 OpenAI 兼容的 Whisper 接口，翻译可以接入 OpenAI 兼容的 Chat Completions 接口。Key 只保存在本机，不写入浏览器存储。</p>
+
+    <form id="settingsForm" novalidate>
+      <section class="settings-section">
+        <div class="settings-section-head">
+          <div>
+            <div class="settings-kicker">01 · SPEECH TO TEXT</div>
+            <h3>语音识别 API</h3>
+          </div>
+          <span id="asrApiChip" class="api-chip">未配置</span>
+        </div>
+        <div class="mode-switch" role="radiogroup" aria-label="语音识别模式">
+          <label><input type="radio" name="asrMode" value="browser"><span>浏览器识别</span></label>
+          <label><input type="radio" name="asrMode" value="api"><span>云端 Whisper</span></label>
+          <label><input type="radio" name="asrMode" value="iflytek"><span>讯飞流式</span></label>
+        </div>
+        <div id="asrWhisperFields">
+          <div class="settings-grid">
+            <label class="field">
+              <span>Base URL</span>
+              <input id="asrBaseUrl" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>模型</span>
+              <input id="asrModel" type="text" placeholder="whisper-1" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field field-wide">
+              <span>API Key</span>
+              <input id="asrApiKey" type="password" placeholder="填写 API Key" autocomplete="new-password" spellcheck="false">
+            </label>
+          </div>
+          <div class="field-foot">
+            <span id="asrKeyHint">尚未保存 Key</span>
+            <button id="clearAsrKeyBtn" class="link-btn" type="button" hidden>清除已保存 Key</button>
+          </div>
+          <p class="field-note">云端模式会把录音分段上传到 <code>{Base URL}/audio/transcriptions</code>；完整静音的片段会被跳过，检测到语音后约 1.4 秒静音会提前切段，最长 8 秒。浏览器识别准确率通常低于云端 Whisper，对准确率要求高时建议配置后者。</p>
+        </div>
+        <div id="asrIflytekFields" hidden>
+          <div class="settings-grid">
+            <label class="field">
+              <span>APPID</span>
+              <input id="iflytekAppId" type="text" placeholder="讯飞开放平台 APPID" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>APIKey</span>
+              <input id="iflytekApiKey" type="password" placeholder="填写 APIKey" autocomplete="new-password" spellcheck="false">
+            </label>
+            <label class="field field-wide">
+              <span>APISecret</span>
+              <input id="iflytekApiSecret" type="password" placeholder="填写 APISecret" autocomplete="new-password" spellcheck="false">
+            </label>
+          </div>
+          <div class="field-foot">
+            <span id="iflytekKeyHint">尚未保存讯飞凭据</span>
+            <span class="field-foot-actions">
+              <button id="clearIflytekKeyBtn" class="link-btn" type="button" hidden>清除 Key</button>
+              <button id="clearIflytekSecretBtn" class="link-btn" type="button" hidden>清除 Secret</button>
+            </span>
+          </div>
+          <p class="field-note">需要讯飞开放平台「语音听写（流式版）」。支持中文普通话和英文：中文用「中 → EN」，英文用「EN → 中」。APPID/Key/Secret 只存本机，Key 与 Secret 使用 Windows DPAPI 加密；连接由本机服务签发鉴权，Secret 不进入浏览器。</p>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head">
+          <div>
+            <div class="settings-kicker">02 · TRANSLATION</div>
+            <h3>AI 翻译 API</h3>
+          </div>
+          <span id="trApiChip" class="api-chip">未配置</span>
+        </div>
+        <div class="mode-switch" role="radiogroup" aria-label="翻译引擎">
+          <label><input type="radio" name="translationMode" value="local"><span>本地开源模型</span></label>
+          <label><input type="radio" name="translationMode" value="ai"><span>AI 翻译</span></label>
+        </div>
+        <div class="settings-grid">
+          <label class="field">
+            <span>Base URL</span>
+            <input id="trBaseUrl" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>模型</span>
+            <input id="trModel" type="text" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field field-wide">
+            <span>API Key</span>
+            <input id="trApiKey" type="password" placeholder="填写 API Key" autocomplete="new-password" spellcheck="false">
+          </label>
+        </div>
+        <div class="field-foot">
+          <span id="trKeyHint">尚未保存 Key</span>
+          <button id="clearTrKeyBtn" class="link-btn" type="button" hidden>清除已保存 Key</button>
+        </div>
+        <p class="field-note">AI 翻译调用 <code>{Base URL}/chat/completions</code>，建议使用支持多语言的聊天模型。手动编辑原文后停顿约 1 秒会自动重译全文，会消耗一次 API 调用。</p>
+        <label class="check-row">
+          <input id="autoTranslateToggle" type="checkbox">
+          <span>手动编辑原文后自动重译（关闭后只在你点击「重新翻译」时调用）</span>
+        </label>
+        <label class="field field-wide glossary-field">
+          <span>术语表 / 人名（每行一个，可选）</span>
+          <textarea id="glossaryInput" rows="4" placeholder="例如：&#10;声笺&#10;张老师&#10;CTranslate2"></textarea>
+        </label>
+        <p class="field-note">术语会加入 AI 翻译提示，帮助统一人名、缩写和专业名词；本地翻译暂不使用。</p>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head">
+          <div>
+            <div class="settings-kicker">03 · DATA</div>
+            <h3>备份与恢复</h3>
+          </div>
+          <span class="api-chip configured">本地 JSON</span>
+        </div>
+        <p class="data-note">导出所有笔记、译文和翻译方向；备份文件不包含 API Key。</p>
+        <div class="data-actions">
+          <button id="exportBackupBtn" class="btn-secondary" type="button">导出完整备份</button>
+          <button id="importBackupBtn" class="btn-secondary" type="button">导入备份</button>
+          <input id="importBackupInput" type="file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <div id="settingsError" class="settings-error" role="alert"></div>
+
+      <div class="settings-foot">
+        <span class="key-safety">API Key 使用 Windows DPAPI 加密保存在本机 <code>.shengjian-config.json</code>，不会写入笔记、localStorage 或日志。</span>
+        <div class="settings-actions">
+          <button type="button" class="btn-ghost" data-close>取消</button>
+          <button type="submit" class="btn-primary" id="saveSettingsBtn">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="exportDialog" class="modal export-modal">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">导出</div>
+        <h2 id="exportDialogTitle">导出笔记</h2>
+      </div>
+      <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <p id="exportDialogSubtitle" class="export-subtitle">选择文件格式</p>
+    <div class="export-options">
+      <button type="button" class="export-option" data-export-format="md">
+        <span class="export-format-icon md" aria-hidden="true">#</span>
+        <span class="export-format-info">
+          <strong>Markdown</strong>
+          <small>.md · 纯文本，方便编辑、备份和再次导入</small>
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"></path><path d="M8 11l4 4 4-4"></path><path d="M5 20h14"></path>
+        </svg>
+      </button>
+      <button type="button" class="export-option" data-export-format="docx">
+        <span class="export-format-icon docx" aria-hidden="true">W</span>
+        <span class="export-format-info">
+          <strong>Word 文档</strong>
+          <small>.docx · 适合打印、分享和继续排版</small>
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"></path><path d="M8 11l4 4 4-4"></path><path d="M5 20h14"></path>
+        </svg>
+      </button>
+    </div>
+    <label id="exportTimestampRow" class="export-check-row" hidden>
+      <input id="exportTimestamps" type="checkbox" checked>
+      <span>包含逐句时间戳（有字幕记录的笔记按逐句格式导出）</span>
+    </label>
+    <p class="export-note">Word 文件由本机服务生成，笔记不会上传到网络。</p>
+  </div>
+</dialog>
+
+<dialog id="deleteDialog" class="modal confirm-modal">
+  <div class="modal-inner">
+    <div class="confirm-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 7h15"></path>
+        <path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"></path>
+        <path d="M6.5 7l.8 12.1a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7L17.5 7"></path>
+      </svg>
+    </div>
+    <h2>删除这条笔记？</h2>
+    <p>「<strong id="deleteNoteName">未命名笔记</strong>」将被永久删除，此操作无法撤销。</p>
+    <form method="dialog" class="confirm-actions">
+      <button class="btn-ghost" type="submit" value="cancel">取消</button>
+      <button class="btn-danger" type="submit" value="confirm">删除</button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var NOTES_KEY = 'shengjian.notes.v1';
+  var ACTIVE_KEY = 'shengjian.active.v1';
+  var DIRECTION_KEY = 'shengjian.direction.v1';
+  var SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  var DIRS = {
+    zh_en: {
+      source: 'zh', target: 'en', speech: 'zh-CN',
+      sourceLabel: '中文', targetLabel: 'English',
+      sourceShort: '中', targetShort: 'EN'
+    },
+    en_zh: {
+      source: 'en', target: 'zh', speech: 'en-US',
+      sourceLabel: 'English', targetLabel: '中文',
+      sourceShort: 'EN', targetShort: '中'
+    }
+  };
+  var currentDirection = 'zh_en';
+
+  var els = {
+    noteList: document.getElementById('noteList'),
+    noteCount: document.getElementById('noteCount'),
+    listCount: document.getElementById('listCount'),
+    searchInput: document.getElementById('searchInput'),
+    newNoteBtn: document.getElementById('newNoteBtn'),
+    exportAllBtn: document.getElementById('exportAllBtn'),
+    helpBtn: document.getElementById('helpBtn'),
+    titleInput: document.getElementById('titleInput'),
+    editor: document.getElementById('editor'),
+    translationEditor: document.getElementById('translationEditor'),
+    editorCard: document.getElementById('editorCard'),
+    dateLabel: document.getElementById('dateLabel'),
+    charCount: document.getElementById('charCount'),
+    saveState: document.getElementById('saveState'),
+    directionBtn: document.getElementById('directionBtn'),
+    dirSourceLabel: document.getElementById('dirSourceLabel'),
+    dirTargetLabel: document.getElementById('dirTargetLabel'),
+    sourceLangLabel: document.getElementById('sourceLangLabel'),
+    targetLangLabel: document.getElementById('targetLangLabel'),
+    translateState: document.getElementById('translateState'),
+    translateStateText: document.getElementById('translateStateText'),
+    retranslateBtn: document.getElementById('retranslateBtn'),
+    retranslateLabel: document.getElementById('retranslateLabel'),
+    sourceHint: document.getElementById('sourceHint'),
+    engineStatus: document.getElementById('engineStatus'),
+    copyBtn: document.getElementById('copyBtn'),
+    exportBtn: document.getElementById('exportBtn'),
+    deleteBtn: document.getElementById('deleteBtn'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsDialog: document.getElementById('settingsDialog'),
+    settingsForm: document.getElementById('settingsForm'),
+    asrBaseUrl: document.getElementById('asrBaseUrl'),
+    asrModel: document.getElementById('asrModel'),
+    asrApiKey: document.getElementById('asrApiKey'),
+    asrKeyHint: document.getElementById('asrKeyHint'),
+    asrApiChip: document.getElementById('asrApiChip'),
+    asrWhisperFields: document.getElementById('asrWhisperFields'),
+    asrIflytekFields: document.getElementById('asrIflytekFields'),
+    clearAsrKeyBtn: document.getElementById('clearAsrKeyBtn'),
+    iflytekAppId: document.getElementById('iflytekAppId'),
+    iflytekApiKey: document.getElementById('iflytekApiKey'),
+    iflytekApiSecret: document.getElementById('iflytekApiSecret'),
+    iflytekKeyHint: document.getElementById('iflytekKeyHint'),
+    clearIflytekKeyBtn: document.getElementById('clearIflytekKeyBtn'),
+    clearIflytekSecretBtn: document.getElementById('clearIflytekSecretBtn'),
+    trBaseUrl: document.getElementById('trBaseUrl'),
+    trModel: document.getElementById('trModel'),
+    trApiKey: document.getElementById('trApiKey'),
+    trKeyHint: document.getElementById('trKeyHint'),
+    trApiChip: document.getElementById('trApiChip'),
+    clearTrKeyBtn: document.getElementById('clearTrKeyBtn'),
+    settingsError: document.getElementById('settingsError'),
+    saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+    exportDialog: document.getElementById('exportDialog'),
+    exportDialogTitle: document.getElementById('exportDialogTitle'),
+    exportDialogSubtitle: document.getElementById('exportDialogSubtitle'),
+    exportTimestampRow: document.getElementById('exportTimestampRow'),
+    exportTimestamps: document.getElementById('exportTimestamps'),
+    exportBackupBtn: document.getElementById('exportBackupBtn'),
+    importBackupBtn: document.getElementById('importBackupBtn'),
+    importBackupInput: document.getElementById('importBackupInput'),
+    autoTranslateToggle: document.getElementById('autoTranslateToggle'),
+    glossaryInput: document.getElementById('glossaryInput'),
+    captionBtn: document.getElementById('captionBtn'),
+    captionView: document.getElementById('captionView'),
+    captionNoteTitle: document.getElementById('captionNoteTitle'),
+    captionLive: document.getElementById('captionLive'),
+    captionStatusText: document.getElementById('captionStatusText'),
+    captionRecordBtn: document.getElementById('captionRecordBtn'),
+    captionFullscreenBtn: document.getElementById('captionFullscreenBtn'),
+    captionCloseBtn: document.getElementById('captionCloseBtn'),
+    captionFontDown: document.getElementById('captionFontDown'),
+    captionFontUp: document.getElementById('captionFontUp'),
+    captionBody: document.getElementById('captionBody'),
+    captionEmpty: document.getElementById('captionEmpty'),
+    captionSegments: document.getElementById('captionSegments'),
+    captionLatestBtn: document.getElementById('captionLatestBtn'),
+    captionInterim: document.getElementById('captionInterim'),
+    recordBtn: document.getElementById('recordBtn'),
+    recordLabel: document.getElementById('recordLabel'),
+    recordDock: document.getElementById('recordDock'),
+    dockStopBtn: document.getElementById('dockStopBtn'),
+    interimText: document.getElementById('interimText'),
+    dockStatus: document.getElementById('dockStatus'),
+    timer: document.getElementById('timer'),
+    waveCanvas: document.getElementById('waveCanvas'),
+    toast: document.getElementById('toast'),
+    helpDialog: document.getElementById('helpDialog'),
+    deleteDialog: document.getElementById('deleteDialog'),
+    deleteNoteName: document.getElementById('deleteNoteName')
+  };
+
+  /* ── State ─────────────────────────────────────── */
+
+  var notes = [];
+  var currentId = null;
+  var saveTimer = null;
+  var listTimer = null;
+  var toastTimer = null;
+  var pendingDeleteId = null;
+  var recordingActive = false;
+  var manualStop = false;
+  var keepAlive = false;
+  var pendingInterim = '';
+  var restartCount = 0;
+  var recognition = null;
+  var timerInterval = null;
+  var stopFallback = null;
+  var meterToken = 0;
+  var meterStream = null;
+  var meterCtx = null;
+  var analyser = null;
+  var freqData = null;
+  var waveRaf = null;
+  var waveValues = [];
+  var sessionHasAppended = false;
+  var translationAvailable = null;
+  var translationStatusPromise = null;
+  var translationQueue = Promise.resolve();
+  var pendingTranslationCount = 0;
+  var retranslateInFlight = false;
+  var translationWarned = false;
+  var warmedPairs = {};
+  var autoTranslateTimer = null;
+  var lastTranslatedText = {};
+  var AUTO_TRANSLATE_KEY = 'shengjian.autotranslate.v1';
+  var autoTranslateEnabled = storageGet(AUTO_TRANSLATE_KEY) !== '0';
+  var AUTO_TRANSLATE_MAX_CHARS = 1500;
+  var autoLengthWarned = false;
+  var translationBlockState = {};
+
+  var DEFAULT_CONFIG = {
+    asr: { mode: 'browser', base_url: '', model: '', configured: false, api_key_hint: '' },
+    iflytek: { configured: false, app_id: '', api_key_hint: '', api_secret_hint: '' },
+    translation: { mode: 'local', base_url: '', model: '', configured: false, api_key_hint: '' },
+    glossary: ''
+  };
+  var appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  var configLoaded = false;
+  var clearingAsrKey = false;
+  var clearingTrKey = false;
+  var clearingIflytekKey = false;
+  var clearingIflytekSecret = false;
+  var cloudSession = null;
+  var cloudTeardownPending = false;
+  var iflytekSession = null;
+  var asrQueue = Promise.resolve();
+  var pendingAsrCount = 0;
+  var asrWarned = false;
+  var CLOUD_SEGMENT_MS = 8000;
+  var VAD_VOICE_RMS = 0.01;
+  var VAD_QUIET_RMS = 0.003;
+  var VAD_SILENCE_MS = 1400;
+  var VAD_MIN_SEGMENT_MS = 2000;
+  var exportScope = 'current';
+  var captionOpen = false;
+  var captionNoteId = null;
+  var captionScale = Math.min(1.8, Math.max(0.7,
+    parseFloat(storageGet('shengjian.captionScale.v1')) || 1));
+  var captionFollow = true;
+  var captionElements = {};
+  var captionLastId = null;
+
+  /* ── Utilities ─────────────────────────────────── */
+
+  function uid() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  }
+
+  function makeNote(title, text, direction) {
+    var now = Date.now();
+    var dir = DIRS[direction] ? direction : (DIRS[currentDirection] ? currentDirection : 'zh_en');
+    return {
+      id: uid(),
+      title: title || '',
+      text: text || '',
+      translation: '',
+      segments: [],
+      direction: dir,
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+
+  function normalizeSegments(raw) {
+    if (!Array.isArray(raw)) return [];
+    var result = [];
+    for (var i = 0; i < raw.length; i++) {
+      var item = raw[i];
+      if (!item || typeof item !== 'object') continue;
+      var text = typeof item.text === 'string' ? item.text : '';
+      if (!text.trim()) continue;
+      result.push({
+        id: item.id ? String(item.id) : uid(),
+        ts: Number(item.ts) || Date.now(),
+        text: text,
+        translation: typeof item.translation === 'string' ? item.translation : '',
+        translationState: item.translationState === 'done' || item.translationState === 'error'
+          ? item.translationState : 'pending'
+      });
+    }
+    return result;
+  }
+
+  function normalizeNote(n) {
+    var now = Date.now();
+    var direction = n && n.direction === 'en_zh' ? 'en_zh' : 'zh_en';
+    return {
+      id: n && n.id ? String(n.id) : uid(),
+      title: n && typeof n.title === 'string' ? n.title : '',
+      text: n && typeof n.text === 'string' ? n.text : '',
+      translation: n && typeof n.translation === 'string' ? n.translation : '',
+      segments: normalizeSegments(n && n.segments),
+      direction: direction,
+      welcome: !!(n && n.welcome),
+      createdAt: Number(n && n.createdAt) || now,
+      updatedAt: Number(n && n.updatedAt) || Number(n && n.createdAt) || now
+    };
+  }
+
+  function getCurrent() {
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === currentId) return notes[i];
+    }
+    return null;
+  }
+
+  function displayTitle(note) {
+    if (!note) return '未命名笔记';
+    var t = (note.title || '').trim();
+    if (t) return t;
+    var lines = (note.text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line) return line.length > 38 ? line.slice(0, 38) + '…' : line;
+    }
+    return '未命名笔记';
+  }
+
+  function fullDate(ts) {
+    var d = new Date(ts);
+    var weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    var h = String(d.getHours()).padStart(2, '0');
+    var m = String(d.getMinutes()).padStart(2, '0');
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' +
+      weekdays[d.getDay()] + ' · ' + h + ':' + m;
+  }
+
+  function shortDate(ts) {
+    var d = new Date(ts);
+    var now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    if (sameDay) {
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    if (d.getFullYear() === now.getFullYear()) {
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    }
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  function dateStamp(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  function countChars(text) {
+    return (text || '').replace(/\s/g, '').length;
+  }
+
+  function safeFilename(name) {
+    var s = (name || '未命名笔记').replace(/[\\/:*?"<>|…\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (s.length > 60) s = s.slice(0, 60);
+    return s || '未命名笔记';
+  }
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+  }
+
+  function scheduleSave() {
+    setSaveState('saving');
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(saveNow, 650);
+  }
+
+  function saveNow() {
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+    var ok = storageSet(NOTES_KEY, JSON.stringify(notes));
+    if (ok) {
+      setSaveState('saved');
+    } else {
+      setSaveState('error');
+      showToast('保存失败：浏览器本地存储不可用或空间不足');
+    }
+  }
+
+  function setSaveState(state) {
+    els.saveState.classList.remove('saving', 'error');
+    if (state === 'saving') {
+      els.saveState.textContent = '正在保存…';
+      els.saveState.classList.add('saving');
+    } else if (state === 'error') {
+      els.saveState.textContent = '保存失败';
+      els.saveState.classList.add('error');
+    } else {
+      els.saveState.textContent = '已保存';
+    }
+  }
+
+  var toastAction = null;
+
+  function showToast(message, duration, action) {
+    els.toast.textContent = message;
+    toastAction = typeof action === 'function' ? action : null;
+    els.toast.classList.toggle('actionable', !!toastAction);
+    els.toast.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      els.toast.classList.remove('show', 'actionable');
+      toastAction = null;
+    }, duration || 2800);
+  }
+
+  function openDialog(dialog) {
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function getNoteById(id) {
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) return notes[i];
+    }
+    return null;
+  }
+
+  /* ── API configuration ────────────────────────── */
+
+  function normalizeAppConfig(data) {
+    var result = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    if (!data || typeof data !== 'object') return result;
+    ['asr', 'translation'].forEach(function (name) {
+      var source = data[name];
+      if (!source || typeof source !== 'object') return;
+      var target = result[name];
+      target.mode = typeof source.mode === 'string' ? source.mode : target.mode;
+      target.base_url = typeof source.base_url === 'string' ? source.base_url : '';
+      target.model = typeof source.model === 'string' ? source.model : '';
+      target.configured = !!source.configured;
+      target.api_key_hint = typeof source.api_key_hint === 'string' ? source.api_key_hint : '';
+    });
+    if (data.iflytek && typeof data.iflytek === 'object') {
+      result.iflytek.configured = !!data.iflytek.configured;
+      result.iflytek.app_id = typeof data.iflytek.app_id === 'string' ? data.iflytek.app_id : '';
+      result.iflytek.api_key_hint = typeof data.iflytek.api_key_hint === 'string' ? data.iflytek.api_key_hint : '';
+      result.iflytek.api_secret_hint = typeof data.iflytek.api_secret_hint === 'string' ? data.iflytek.api_secret_hint : '';
+    }
+    result.glossary = typeof data.glossary === 'string' ? data.glossary : '';
+    return result;
+  }
+
+  function asrModeLabel(configured) {
+    var mode = appConfig.asr.mode;
+    if (mode === 'iflytek') return configured ? '讯飞流式' : '讯飞流式（未配置）';
+    if (mode === 'api') return configured ? '云端 Whisper' : '云端 Whisper（未配置）';
+    return '浏览器识别';
+  }
+
+  function asrIsReady() {
+    var mode = appConfig.asr.mode;
+    if (mode === 'iflytek') return !!appConfig.iflytek.configured;
+    if (mode === 'api') return !!appConfig.asr.configured;
+    return true;
+  }
+
+  function isAiTranslationActive() {
+    return appConfig.translation.mode === 'ai' && appConfig.translation.configured;
+  }
+
+  function loadConfig() {
+    return fetch('/api/config', { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        appConfig = normalizeAppConfig(data);
+        configLoaded = true;
+        applyConfigToUI();
+        return appConfig;
+      })
+      .catch(function () {
+        configLoaded = false;
+        applyConfigToUI();
+        return appConfig;
+      });
+  }
+
+  function updateSourceHint() {
+    var conf = DIRS[currentDirection] || DIRS.zh_en;
+    var label = asrModeLabel(appConfig.asr.mode === 'iflytek'
+      ? appConfig.iflytek.configured : appConfig.asr.configured);
+    els.sourceHint.textContent = label + ' · ' + conf.sourceLabel;
+    if (appConfig.asr.mode === 'iflytek') {
+      els.sourceHint.title = appConfig.iflytek.configured
+        ? '当前使用讯飞流式语音识别（' + (conf.source === 'en' ? '英文' : '中文') + '）'
+        : '讯飞流式未配置，请在设置中填写 APPID、APIKey、APISecret';
+    } else if (appConfig.asr.mode === 'api') {
+      els.sourceHint.title = appConfig.asr.configured
+        ? '当前使用云端 Whisper 语音识别'
+        : '云端 Whisper 未配置，请在设置中填写 Base URL、模型和 API Key';
+    } else {
+      els.sourceHint.title = '浏览器识别准确率通常低于云端服务，可在设置中配置';
+    }
+  }
+
+  function applyConfigToUI() {
+    var asrActive = appConfig.asr.mode === 'iflytek'
+      ? appConfig.iflytek.configured : (appConfig.asr.mode === 'api' && appConfig.asr.configured);
+    var asrLabel = asrModeLabel(asrActive);
+    var aiActive = appConfig.translation.mode === 'ai' && appConfig.translation.configured;
+    updateSourceHint();
+    els.engineStatus.textContent =
+      asrLabel + ' · ' +
+      (aiActive ? 'AI 翻译' : '本地翻译') + ' · 笔记仅保存在本机';
+    if (getCurrent()) updateTranslationChrome(getCurrent());
+  }
+
+  function translationDoneLabel() {
+    return isAiTranslationActive() ? 'AI 翻译' : '机器翻译';
+  }
+
+  function translationIdleLabel() {
+    return isAiTranslationActive() ? 'AI 翻译' : '本地翻译';
+  }
+
+  function setCheckedRadio(name, value) {
+    var inputs = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].checked = inputs[i].value === value;
+    }
+  }
+
+  function getCheckedRadio(name, fallback) {
+    var selected = document.querySelector('input[name="' + name + '"]:checked');
+    return selected ? selected.value : fallback;
+  }
+
+  function setApiChip(el, configured) {
+    el.textContent = configured ? '已配置' : '未配置';
+    el.classList.toggle('configured', configured);
+  }
+
+  function syncAsrFieldVisibility() {
+    var mode = getCheckedRadio('asrMode', 'browser');
+    els.asrWhisperFields.hidden = mode !== 'api';
+    els.asrIflytekFields.hidden = mode !== 'iflytek';
+    if (mode === 'iflytek') {
+      setApiChip(els.asrApiChip, appConfig.iflytek.configured);
+    } else if (mode === 'api') {
+      setApiChip(els.asrApiChip, appConfig.asr.configured);
+    } else {
+      els.asrApiChip.textContent = '浏览器模式';
+      els.asrApiChip.classList.remove('configured');
+    }
+  }
+
+  function populateSettings() {
+    var asr = appConfig.asr;
+    var ifly = appConfig.iflytek;
+    var tr = appConfig.translation;
+    setCheckedRadio('asrMode', asr.mode === 'iflytek' ? 'iflytek' : (asr.mode === 'api' ? 'api' : 'browser'));
+    setCheckedRadio('translationMode', tr.mode === 'ai' ? 'ai' : 'local');
+    els.asrBaseUrl.value = asr.base_url || '';
+    els.asrModel.value = asr.model || '';
+    els.trBaseUrl.value = tr.base_url || '';
+    els.trModel.value = tr.model || '';
+    els.asrApiKey.value = '';
+    els.trApiKey.value = '';
+    els.iflytekAppId.value = ifly.app_id || '';
+    els.iflytekApiKey.value = '';
+    els.iflytekApiSecret.value = '';
+    els.asrApiKey.placeholder = asr.api_key_hint
+      ? '已保存（' + asr.api_key_hint + '），留空不修改'
+      : '填写 API Key';
+    els.trApiKey.placeholder = tr.api_key_hint
+      ? '已保存（' + tr.api_key_hint + '），留空不修改'
+      : '填写 API Key';
+    els.iflytekApiKey.placeholder = ifly.api_key_hint
+      ? '已保存（' + ifly.api_key_hint + '），留空不修改'
+      : '填写 APIKey';
+    els.iflytekApiSecret.placeholder = ifly.api_secret_hint
+      ? '已保存（' + ifly.api_secret_hint + '），留空不修改'
+      : '填写 APISecret';
+    els.asrKeyHint.textContent = asr.api_key_hint ? '已保存 Key：' + asr.api_key_hint : '尚未保存 Key';
+    els.trKeyHint.textContent = tr.api_key_hint ? '已保存 Key：' + tr.api_key_hint : '尚未保存 Key';
+    if (ifly.api_key_hint || ifly.api_secret_hint) {
+      els.iflytekKeyHint.textContent = '已保存 Key：' + (ifly.api_key_hint || '未保存') +
+        ' · Secret：' + (ifly.api_secret_hint || '未保存');
+    } else {
+      els.iflytekKeyHint.textContent = '尚未保存讯飞凭据';
+    }
+    els.clearAsrKeyBtn.hidden = !asr.api_key_hint;
+    els.clearTrKeyBtn.hidden = !tr.api_key_hint;
+    els.clearIflytekKeyBtn.hidden = !ifly.api_key_hint;
+    els.clearIflytekSecretBtn.hidden = !ifly.api_secret_hint;
+    setApiChip(els.trApiChip, tr.configured);
+    syncAsrFieldVisibility();
+    els.autoTranslateToggle.checked = autoTranslateEnabled;
+    els.glossaryInput.value = appConfig.glossary || '';
+    els.settingsError.textContent = '';
+    els.settingsError.classList.remove('show');
+    els.saveSettingsBtn.disabled = false;
+    els.saveSettingsBtn.textContent = '保存设置';
+    clearingAsrKey = false;
+    clearingTrKey = false;
+    clearingIflytekKey = false;
+    clearingIflytekSecret = false;
+  }
+
+  function openSettings() {
+    if (recordingActive || pendingAsrCount > 0 || retranslateInFlight) {
+      showToast('请先停止记录并等待识别完成，再修改 API 设置');
+      return;
+    }
+    clearAutoTranslateTimer();
+    if (configLoaded) {
+      populateSettings();
+      openDialog(els.settingsDialog);
+      return;
+    }
+    loadConfig().then(function () {
+      populateSettings();
+      openDialog(els.settingsDialog);
+    });
+  }
+
+  function showSettingsError(message) {
+    els.settingsError.textContent = message;
+    els.settingsError.classList.add('show');
+  }
+
+  function validBaseUrl(value) {
+    return /^https?:\/\/[^\s]+$/i.test(value);
+  }
+
+  function saveSettings(event) {
+    event.preventDefault();
+    var asrMode = getCheckedRadio('asrMode', 'browser');
+    var trMode = getCheckedRadio('translationMode', 'local');
+    var asrBase = els.asrBaseUrl.value.trim();
+    var asrModel = els.asrModel.value.trim();
+    var asrKey = els.asrApiKey.value.trim();
+    var trBase = els.trBaseUrl.value.trim();
+    var trModel = els.trModel.value.trim();
+    var trKey = els.trApiKey.value.trim();
+    var iflytekAppId = els.iflytekAppId.value.trim();
+    var iflytekKey = els.iflytekApiKey.value.trim();
+    var iflytekSecret = els.iflytekApiSecret.value.trim();
+    var asrExistingKey = !!appConfig.asr.api_key_hint && !clearingAsrKey;
+    var trExistingKey = !!appConfig.translation.api_key_hint && !clearingTrKey;
+    var iflytekExistingKey = !!appConfig.iflytek.api_key_hint && !clearingIflytekKey;
+    var iflytekExistingSecret = !!appConfig.iflytek.api_secret_hint && !clearingIflytekSecret;
+
+    function fail(message, field) {
+      showSettingsError(message);
+      if (field) field.focus();
+      return false;
+    }
+
+    if (asrMode === 'api') {
+      if (!asrBase || !asrModel) {
+        return fail('请填写语音识别的 Base URL 和模型', !asrBase ? els.asrBaseUrl : els.asrModel);
+      }
+      if (!asrKey && !asrExistingKey) {
+        return fail('请填写语音识别的 API Key', els.asrApiKey);
+      }
+      if (!validBaseUrl(asrBase)) {
+        return fail('语音识别的 Base URL 必须是 http(s) 地址', els.asrBaseUrl);
+      }
+    } else if (asrMode === 'iflytek') {
+      if (!iflytekAppId) {
+        return fail('请填写讯飞 APPID', els.iflytekAppId);
+      }
+      if (!iflytekKey && !iflytekExistingKey) {
+        return fail('请填写讯飞 APIKey', els.iflytekApiKey);
+      }
+      if (!iflytekSecret && !iflytekExistingSecret) {
+        return fail('请填写讯飞 APISecret', els.iflytekApiSecret);
+      }
+    }
+
+    if (trMode === 'ai') {
+      if (!trBase || !trModel) {
+        return fail('请填写 AI 翻译的 Base URL 和模型', !trBase ? els.trBaseUrl : els.trModel);
+      }
+      if (!trKey && !trExistingKey) {
+        return fail('请填写 AI 翻译的 API Key', els.trApiKey);
+      }
+      if (!validBaseUrl(trBase)) {
+        return fail('AI 翻译的 Base URL 必须是 http(s) 地址', els.trBaseUrl);
+      }
+    } else if (trBase && !validBaseUrl(trBase)) {
+      return fail('AI 翻译的 Base URL 必须是 http(s) 地址', els.trBaseUrl);
+    }
+
+    var payload = {
+      asr: {
+        mode: asrMode,
+        base_url: asrBase,
+        model: asrModel,
+        api_key: asrKey,
+        clear_api_key: !!clearingAsrKey && !asrKey
+      },
+      iflytek: {
+        app_id: iflytekAppId,
+        api_key: iflytekKey,
+        api_secret: iflytekSecret,
+        clear_api_key: !!clearingIflytekKey && !iflytekKey,
+        clear_api_secret: !!clearingIflytekSecret && !iflytekSecret
+      },
+      translation: {
+        mode: trMode,
+        base_url: trBase,
+        model: trModel,
+        api_key: trKey,
+        clear_api_key: !!clearingTrKey && !trKey
+      },
+      glossary: els.glossaryInput.value.slice(0, 2000)
+    };
+
+    els.settingsError.classList.remove('show');
+    els.saveSettingsBtn.disabled = true;
+    els.saveSettingsBtn.textContent = '保存中…';
+
+    fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) throw new Error(data.error || '保存失败');
+        return data;
+      });
+    }).then(function (data) {
+      appConfig = normalizeAppConfig(data);
+      configLoaded = true;
+      applyConfigToUI();
+      if (els.settingsDialog.open) els.settingsDialog.close();
+      els.asrApiKey.value = '';
+      els.trApiKey.value = '';
+      els.iflytekApiKey.value = '';
+      els.iflytekApiSecret.value = '';
+      clearingAsrKey = false;
+      clearingTrKey = false;
+      clearingIflytekKey = false;
+      clearingIflytekSecret = false;
+      autoTranslateEnabled = !!els.autoTranslateToggle.checked;
+      storageSet(AUTO_TRANSLATE_KEY, autoTranslateEnabled ? '1' : '0');
+      if (!autoTranslateEnabled) clearAutoTranslateTimer();
+      showToast('API 设置已保存');
+      asrWarned = false;
+      translationWarned = false;
+      translationStatusPromise = null;
+      translationAvailable = null;
+      ensureTranslationStatus(true).then(function (status) {
+        if (status && status.available) warmCurrentDirection();
+      });
+    }).catch(function (error) {
+      showSettingsError(error.message || '保存设置失败');
+    }).then(function () {
+      els.saveSettingsBtn.disabled = false;
+      els.saveSettingsBtn.textContent = '保存设置';
+    });
+  }
+
+  /* ── Local translation ────────────────────────── */
+
+  function ensureTranslationStatus(force) {
+    if (translationStatusPromise && !force) return translationStatusPromise;
+    translationStatusPromise = fetch('/api/translate/status', { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        translationAvailable = !!data.available;
+        if (!translationAvailable) {
+          setTranslateState('error', '翻译不可用');
+          if (!translationWarned) {
+            translationWarned = true;
+            showToast((data.detail || '翻译服务不可用') + ' 语音记录仍可正常使用。', 5600);
+          }
+        } else if (getCurrent() && pendingTranslationCount === 0 && !retranslateInFlight) {
+          updateTranslationChrome(getCurrent());
+          els.retranslateBtn.disabled = recordingActive || pendingTranslationCount > 0 || retranslateInFlight;
+        }
+        return data;
+      })
+      .catch(function () {
+        translationAvailable = false;
+        setTranslateState('offline', '翻译服务未连接');
+        translationStatusPromise = null;
+        return {
+          available: false,
+          detail: '无法连接本地服务，请通过「启动声笺.bat」打开。'
+        };
+      });
+    return translationStatusPromise;
+  }
+
+  function warmCurrentDirection() {
+    if (translationAvailable === false) return;
+    var conf = DIRS[currentDirection];
+    if (!conf) return;
+    var key = conf.source + '_' + conf.target;
+    if (warmedPairs[key]) return;
+    warmedPairs[key] = 'loading';
+    fetch('/api/translate/warm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: conf.source, target: conf.target })
+    }).then(function (response) {
+      return response.json();
+    }).then(function (data) {
+      if (data && data.ok) {
+        warmedPairs[key] = true;
+      } else {
+        delete warmedPairs[key];
+      }
+    }).catch(function () {
+      delete warmedPairs[key];
+    });
+  }
+
+  function requestTranslation(text, source, target) {
+    return fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, source: source, target: target })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          throw new Error(data.error || '翻译请求失败');
+        }
+        return data;
+      });
+    }).catch(function (error) {
+      var message = (error && error.message) || String(error);
+      if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(message)) {
+        throw new Error('无法连接本地服务，请通过「启动声笺.bat」打开');
+      }
+      throw error;
+    });
+  }
+
+  function findTranscriptSegment(note, segmentId) {
+    if (!note || !segmentId || !Array.isArray(note.segments)) return null;
+    for (var i = 0; i < note.segments.length; i++) {
+      if (note.segments[i].id === segmentId) return note.segments[i];
+    }
+    return null;
+  }
+
+  function addTranscriptSegment(note, text, at) {
+    if (!note || !text) return null;
+    if (!Array.isArray(note.segments)) note.segments = [];
+    var segment = {
+      id: uid(),
+      ts: Number(at) || Date.now(),
+      text: text,
+      translation: '',
+      translationState: 'pending'
+    };
+    note.segments.push(segment);
+    return segment;
+  }
+
+  function markSegmentTranslationError(noteId, segmentId) {
+    var note = getNoteById(noteId);
+    var segment = findTranscriptSegment(note, segmentId);
+    if (!segment) return;
+    segment.translationState = 'error';
+    updateCaptionSegment(noteId, segmentId);
+  }
+
+  function appendAutoTranslation(noteId, translated, conf, isFirstSegment, segmentId) {
+    var note = getNoteById(noteId);
+    var clean = (translated || '').trim();
+    if (!note || !clean) return;
+
+    var base = note.translation || '';
+    var prefix = '';
+    if (base.trim()) {
+      if (isFirstSegment) {
+        prefix = base.endsWith('\n') ? '\n' : '\n\n';
+      } else if (!/\s$/.test(base) && conf.target === 'en') {
+        prefix = ' ';
+      }
+    }
+
+    var next = base + prefix + clean;
+    note.translation = next;
+    note.updatedAt = Date.now();
+
+    if (note.id === currentId) {
+      var el = els.translationEditor;
+      var focused = document.activeElement === el;
+      var selStart = focused ? el.selectionStart : 0;
+      var selEnd = focused ? el.selectionEnd : 0;
+      el.value = next;
+      if (focused) {
+        try { el.setSelectionRange(Math.min(selStart, next.length), Math.min(selEnd, next.length)); } catch (e) { /* ignore */ }
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
+      els.retranslateLabel.textContent = '重新翻译';
+    }
+
+    var segment = findTranscriptSegment(note, segmentId);
+    if (segment) {
+      segment.translation = clean;
+      segment.translationState = 'done';
+      updateCaptionSegment(noteId, segmentId);
+    }
+
+    scheduleSave();
+    if (note.id === currentId) {
+      updateActiveNoteListItem();
+    } else {
+      scheduleListRender();
+    }
+  }
+
+  function queueAutoTranslation(text, noteId, conf, isFirstSegment, segmentId) {
+    var clean = (text || '').trim();
+    if (!clean) return;
+
+    pendingTranslationCount += 1;
+    var failed = false;
+    if (noteId === currentId) setTranslateState('translating', '翻译中…');
+    updateCaptionStatus();
+
+    translationQueue = translationQueue
+      .then(function () {
+        return ensureTranslationStatus();
+      })
+      .then(function (status) {
+        if (!status || !status.available) {
+          throw new Error((status && status.detail) || '翻译服务不可用');
+        }
+        return requestTranslation(clean, conf.source, conf.target);
+      })
+      .then(function (result) {
+        translationWarned = false;
+        appendAutoTranslation(noteId, result.translation, conf, isFirstSegment, segmentId);
+      })
+      .catch(function (error) {
+        failed = true;
+        markSegmentTranslationError(noteId, segmentId);
+        if (noteId === currentId) setTranslateState('error', '翻译失败');
+        if (!translationWarned) {
+          translationWarned = true;
+          showToast('翻译失败：' + error.message + '。原文仍会正常保存。', 5600);
+        }
+      })
+      .then(function () {
+        pendingTranslationCount = Math.max(0, pendingTranslationCount - 1);
+        els.retranslateBtn.disabled = recordingActive || retranslateInFlight || pendingTranslationCount > 0;
+        updateCaptionStatus();
+        if (noteId !== currentId) return;
+        var note = getNoteById(noteId);
+        if (!note) return;
+        if (failed) return;
+        if (pendingTranslationCount > 0) {
+          setTranslateState('translating', '翻译中…');
+        } else {
+          setTranslateState('ready', (note.translation || '').trim() ? translationDoneLabel() : translationIdleLabel());
+        }
+        els.retranslateLabel.textContent = (note.translation || '').trim() ? '重新翻译' : '全文翻译';
+      });
+  }
+
+  function clearAutoTranslateTimer() {
+    window.clearTimeout(autoTranslateTimer);
+    autoTranslateTimer = null;
+  }
+
+  function scheduleAutoTranslation(delay) {
+    clearAutoTranslateTimer();
+    if (recordingActive || !autoTranslateEnabled) return;
+    autoTranslateTimer = window.setTimeout(function () {
+      autoTranslateTimer = null;
+      autoTranslateCurrentNote();
+    }, delay == null ? 900 : delay);
+  }
+
+  function splitTranslationBlocks(text) {
+    var normalized = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (!normalized) return [];
+    return normalized.split(/\n\s*\n/).map(function (block) {
+      return block.trim();
+    }).filter(Boolean);
+  }
+
+  function rememberTranslationBlocks(note) {
+    if (!note) return;
+    var sources = splitTranslationBlocks(note.text);
+    var translations = splitTranslationBlocks(note.translation);
+    if (sources.length && sources.length === translations.length) {
+      translationBlockState[note.id] = sources;
+    } else {
+      delete translationBlockState[note.id];
+    }
+  }
+
+  function buildIncrementalPlan(note) {
+    var previousSources = translationBlockState[note.id];
+    if (!previousSources || !previousSources.length) return null;
+    var sources = splitTranslationBlocks(els.editor.value || note.text || '');
+    if (!sources.length) return null;
+    var currentTranslations = splitTranslationBlocks(note.translation || '');
+    if (currentTranslations.length !== previousSources.length) return null;
+
+    var mapping = new Map();
+    for (var i = 0; i < previousSources.length; i++) {
+      mapping.set(previousSources[i], currentTranslations[i]);
+    }
+    var translations = new Array(sources.length);
+    var changedIndices = [];
+    var changedBlocks = [];
+    for (var j = 0; j < sources.length; j++) {
+      if (mapping.has(sources[j])) {
+        translations[j] = mapping.get(sources[j]);
+      } else {
+        translations[j] = null;
+        changedIndices.push(j);
+        changedBlocks.push(sources[j]);
+      }
+    }
+    return {
+      sources: sources,
+      translations: translations,
+      changedIndices: changedIndices,
+      changedBlocks: changedBlocks,
+      changedText: changedBlocks.join('\n\n')
+    };
+  }
+
+  function autoTranslateCurrentNote() {
+    if (recordingActive || !autoTranslateEnabled) return;
+    var note = getCurrent();
+    if (!note) return;
+    var text = (els.editor.value || '').trim();
+    if (!text) return;
+    if (translationAvailable === false) {
+      setTranslateState('error', '翻译不可用');
+      return;
+    }
+    if (lastTranslatedText[note.id] === text) {
+      updateTranslationChrome(note);
+      return;
+    }
+    if (pendingTranslationCount > 0 || retranslateInFlight) {
+      scheduleAutoTranslation(700);
+      return;
+    }
+
+    var plan = buildIncrementalPlan(note);
+    if (plan && !plan.changedIndices.length) {
+      lastTranslatedText[note.id] = text;
+      updateTranslationChrome(note);
+      return;
+    }
+
+    var changedText = plan ? plan.changedText : text;
+    if (changedText.length > AUTO_TRANSLATE_MAX_CHARS) {
+      setTranslateState('stale', '原文较长');
+      els.retranslateLabel.textContent = '重新翻译';
+      if (!autoLengthWarned) {
+        autoLengthWarned = true;
+        showToast('原文较长，已暂停自动翻译；点击「重新翻译」继续', 5600);
+      }
+      return;
+    }
+    autoLengthWarned = false;
+
+    if (plan && plan.changedIndices.length) {
+      runIncrementalTranslation(note, plan, DIRS[noteDirection(note)], text);
+      return;
+    }
+
+    refreshTranslationForCurrentNote({
+      silent: true,
+      noteId: note.id,
+      expectedText: text
+    });
+  }
+
+  function runIncrementalTranslation(note, plan, conf, expectedText) {
+    if (!note || !plan || !plan.changedIndices.length) return;
+    retranslateInFlight = true;
+    els.retranslateBtn.disabled = true;
+    setTranslateState('translating', '翻译中…');
+
+    ensureTranslationStatus()
+      .then(function (status) {
+        if (!status || !status.available) {
+          throw new Error((status && status.detail) || '翻译服务不可用');
+        }
+        return requestTranslation(plan.changedText, conf.source, conf.target);
+      })
+      .then(function (result) {
+        var changedTranslations = splitTranslationBlocks(result.translation);
+        if (changedTranslations.length !== plan.changedIndices.length) {
+          // 模型没有保持段落结构时，退回完整翻译，避免错位。
+          return requestTranslation(expectedText, conf.source, conf.target)
+            .then(function (full) {
+              return { full: true, translation: full.translation };
+            });
+        }
+        for (var i = 0; i < plan.changedIndices.length; i++) {
+          plan.translations[plan.changedIndices[i]] = changedTranslations[i];
+        }
+        return { full: false, translation: plan.translations.join('\n\n') };
+      })
+      .then(function (result) {
+        var latest = getNoteById(note.id);
+        if (!latest) return;
+        if ((latest.text || '').trim() !== expectedText) {
+          if (currentId === note.id) {
+            setTranslateState('stale', '原文已修改');
+            els.retranslateLabel.textContent = '重新翻译';
+          }
+          return;
+        }
+        latest.translation = result.translation;
+        latest.updatedAt = Date.now();
+        lastTranslatedText[latest.id] = expectedText;
+        translationWarned = false;
+        rememberTranslationBlocks(latest);
+        if (currentId === latest.id) {
+          els.translationEditor.value = result.translation;
+          els.translationEditor.scrollTop = 0;
+          els.retranslateLabel.textContent = result.translation.trim() ? '重新翻译' : '全文翻译';
+          setTranslateState('ready', translationDoneLabel());
+        }
+        scheduleSave();
+        if (currentId === latest.id) updateActiveNoteListItem();
+        else scheduleListRender();
+      })
+      .catch(function (error) {
+        if (currentId === note.id) setTranslateState('error', '翻译失败');
+        if (!translationWarned) {
+          translationWarned = true;
+          showToast('翻译失败：' + error.message, 5600);
+        }
+      })
+      .then(function () {
+        retranslateInFlight = false;
+        els.retranslateBtn.disabled = recordingActive || pendingTranslationCount > 0;
+        if (currentId === note.id) {
+          var currentText = (els.editor.value || '').trim();
+          if (currentText && currentText !== lastTranslatedText[note.id]) {
+            scheduleAutoTranslation(800);
+          }
+        }
+      });
+  }
+
+  function refreshTranslationForCurrentNote(options) {
+    options = options || {};
+    var silent = !!options.silent;
+    var targetId = options.noteId || currentId;
+    var note = getNoteById(targetId);
+    if (!note) return;
+
+    clearAutoTranslateTimer();
+    if (recordingActive) {
+      if (!silent) showToast('记录过程中会自动翻译，停止后再重译全文');
+      return;
+    }
+    if (pendingTranslationCount > 0) {
+      if (silent) {
+        scheduleAutoTranslation(700);
+      } else {
+        showToast('正在翻译刚才的内容，请稍候再重译全文');
+      }
+      return;
+    }
+    if (retranslateInFlight) {
+      if (silent) scheduleAutoTranslation(700);
+      return;
+    }
+
+    var text = (options.expectedText != null
+      ? String(options.expectedText)
+      : (targetId === currentId ? els.editor.value : note.text) || '').trim();
+    if (!text) {
+      if (!silent) showToast('原文还是空的，先写下或说点什么吧');
+      return;
+    }
+
+    var conf = DIRS[noteDirection(note)];
+    retranslateInFlight = true;
+    els.retranslateBtn.disabled = true;
+    setTranslateState('translating', '翻译中…');
+
+    ensureTranslationStatus()
+      .then(function (status) {
+        if (!status || !status.available) {
+          throw new Error((status && status.detail) || '翻译服务不可用');
+        }
+        return requestTranslation(text, conf.source, conf.target);
+      })
+      .then(function (result) {
+        var latest = getNoteById(targetId);
+        if (!latest) return;
+        if ((latest.text || '').trim() !== text) {
+          // 用户在上一次翻译期间继续输入了，丢弃过期结果。
+          if (currentId === targetId) {
+            setTranslateState('stale', '原文已修改');
+            els.retranslateLabel.textContent = '重新翻译';
+          }
+          return;
+        }
+        latest.translation = result.translation;
+        latest.updatedAt = Date.now();
+        lastTranslatedText[targetId] = text;
+        translationWarned = false;
+        rememberTranslationBlocks(latest);
+        if (currentId === targetId) {
+          els.translationEditor.value = result.translation;
+          els.translationEditor.scrollTop = 0;
+          els.retranslateLabel.textContent = result.translation.trim() ? '重新翻译' : '全文翻译';
+          setTranslateState('ready', translationDoneLabel());
+        }
+        scheduleSave();
+        if (currentId === targetId) {
+          updateActiveNoteListItem();
+        } else {
+          scheduleListRender();
+        }
+        if (!silent) showToast('全文翻译完成');
+      })
+      .catch(function (error) {
+        if (currentId === targetId) setTranslateState('error', '翻译失败');
+        if (!silent || !translationWarned) {
+          translationWarned = true;
+          showToast('翻译失败：' + error.message, 5600);
+        }
+      })
+      .then(function () {
+        retranslateInFlight = false;
+        var latest = getCurrent();
+        els.retranslateBtn.disabled = recordingActive || pendingTranslationCount > 0 || retranslateInFlight;
+        if (latest && currentId === targetId && els.translateState.classList.contains('error')) {
+          els.retranslateLabel.textContent = (latest.translation || '').trim() ? '重新翻译' : '全文翻译';
+        }
+        if (silent && currentId === targetId) {
+          var currentText = (els.editor.value || '').trim();
+          if (currentText && currentText !== lastTranslatedText[targetId]) {
+            scheduleAutoTranslation(800);
+          }
+        }
+      });
+  }
+
+  function toggleDirection() {
+    if (recordingActive) {
+      showToast('请先停止记录，再切换翻译方向');
+      return;
+    }
+    clearAutoTranslateTimer();
+    if (pendingTranslationCount > 0 || pendingAsrCount > 0 || retranslateInFlight) {
+      showToast('正在识别或翻译，请稍候再切换方向');
+      return;
+    }
+    var note = getCurrent();
+    if (!note) return;
+    var next = currentDirection === 'zh_en' ? 'en_zh' : 'zh_en';
+
+    // 已有内容的笔记保留原方向，切换方向时新建一篇，避免把两种语言
+    // 混进同一篇笔记，也避免拿错源语言去翻译已有正文。
+    if ((note.text || '').trim() || (note.translation || '').trim()) {
+      endSessionForNavigation();
+      var fresh = makeNote('', '', next);
+      notes.unshift(fresh);
+      currentId = fresh.id;
+      storageSet(ACTIVE_KEY, currentId);
+      applyDirectionUI(next);
+      saveNow();
+      renderAll();
+      renderList();
+      warmCurrentDirection();
+      els.titleInput.focus();
+      showToast('已新建一篇「' + DIRS[next].sourceLabel + ' → ' + DIRS[next].targetLabel + '」笔记');
+      return;
+    }
+
+    note.direction = next;
+    note.updatedAt = Date.now();
+    applyDirectionUI(next);
+    warmCurrentDirection();
+    updateTranslationChrome(note);
+    scheduleSave();
+    showToast('翻译方向：' + DIRS[next].sourceLabel + ' → ' + DIRS[next].targetLabel);
+  }
+
+  /* ── Data load ─────────────────────────────────── */
+
+  function loadNotes() {
+    var raw = storageGet(NOTES_KEY);
+    if (raw !== null) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.map(normalizeNote);
+        }
+      } catch (e) { /* fall through */ }
+    }
+    var welcome = makeNote(
+      '欢迎使用声笺',
+      '点击右上角的「开始记录」，再对着麦克风说话。原文会出现在左边，译文会实时出现在右边；第一次记录会自动新建一篇空白笔记。\n\n' +
+      '几点小提示：\n' +
+      '· 顶部中间的按钮可以切换「中文 → English」或「English → 中文」\n' +
+      '· 第一次使用时，请允许浏览器访问麦克风\n' +
+      '· 点右上角齿轮，可以接入云端 Whisper 语音识别和 AI 翻译 API\n' +
+      '· 默认译文由本机开源模型生成；启用云端 API 后，录音/译文会发送到你配置的服务\n' +
+      '· 推荐使用 Microsoft Edge，并记得定期导出备份\n\n' +
+      '现在，试着读出这段话吧。'
+    );
+    welcome.welcome = true;
+    return [welcome];
+  }
+
+  /* ── Rendering ─────────────────────────────────── */
+
+  function renderAll() {
+    if (!notes.length) {
+      notes.push(makeNote('', ''));
+    }
+    if (!getCurrent()) {
+      var newest = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; })[0];
+      currentId = newest.id;
+      storageSet(ACTIVE_KEY, currentId);
+    }
+    var note = getCurrent();
+    els.titleInput.value = note.title;
+    els.editor.value = note.text;
+    els.translationEditor.value = note.translation;
+    applyDirectionUI(noteDirection(note));
+    updateMeta();
+    updateTranslationChrome(note);
+    renderList();
+    if (captionOpen) {
+      if (captionNoteId !== currentId) {
+        captionNoteId = currentId;
+        captionElements = {};
+        captionLastId = null;
+        renderCaptionAll();
+      } else {
+        updateCaptionStatus();
+      }
+    }
+    updateSaveStateForLoad();
+  }
+
+  function noteDirection(note) {
+    return note && note.direction === 'en_zh' ? 'en_zh' : 'zh_en';
+  }
+
+  function applyDirectionUI(dir) {
+    var safeDir = DIRS[dir] ? dir : 'zh_en';
+    var conf = DIRS[safeDir];
+    currentDirection = safeDir;
+    storageSet(DIRECTION_KEY, safeDir);
+    els.dirSourceLabel.textContent = conf.sourceShort;
+    els.dirTargetLabel.textContent = conf.targetShort;
+    els.sourceLangLabel.textContent = conf.sourceLabel;
+    els.targetLangLabel.textContent = conf.targetLabel;
+    if (els.sourceHint) updateSourceHint();
+    els.directionBtn.title = '切换翻译方向（当前：' + conf.sourceLabel + ' → ' + conf.targetLabel + '）';
+    els.directionBtn.setAttribute('aria-label',
+      '当前翻译方向：' + conf.sourceLabel + '到' + conf.targetLabel + '，点击切换');
+  }
+
+  function setTranslateState(state, text) {
+    els.translateState.className = 'translate-state ' + state;
+    els.translateStateText.textContent = text;
+  }
+
+  function updateTranslationChrome(note) {
+    if (!note) return;
+    els.retranslateLabel.textContent = (note.translation || '').trim() ? '重新翻译' : '全文翻译';
+    if (pendingTranslationCount > 0) {
+      setTranslateState('translating', '翻译中…');
+    } else if (translationAvailable === false) {
+      setTranslateState('error', '翻译不可用');
+    } else {
+      setTranslateState('ready', (note.translation || '').trim() ? translationDoneLabel() : translationIdleLabel());
+    }
+    els.retranslateBtn.disabled = retranslateInFlight || recordingActive || pendingTranslationCount > 0;
+  }
+
+  function updateSaveStateForLoad() {
+    setSaveState('saved');
+  }
+
+  function updateMeta() {
+    var note = getCurrent();
+    if (!note) return;
+    els.dateLabel.textContent = fullDate(note.createdAt);
+    updateCharCount();
+  }
+
+  function updateCharCount() {
+    els.charCount.textContent = countChars(els.editor.value) + ' 字';
+  }
+
+  function filteredNotes() {
+    var q = els.searchInput.value.trim().toLowerCase();
+    var sorted = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    if (!q) return sorted;
+    return sorted.filter(function (n) {
+      return (displayTitle(n) + ' ' + n.text + ' ' + (n.translation || '')).toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function renderList() {
+    var list = filteredNotes();
+    els.noteList.innerHTML = '';
+    els.noteCount.textContent = notes.length + ' 条笔记';
+    els.listCount.textContent = String(list.length).padStart(2, '0');
+
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-list';
+      empty.textContent = els.searchInput.value.trim() ? '没有找到匹配的笔记' : '还没有笔记';
+      els.noteList.appendChild(empty);
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+    list.forEach(function (note) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'note-item' + (note.id === currentId ? ' active' : '');
+      item.dataset.id = note.id;
+      if (note.id === currentId) item.setAttribute('aria-current', 'true');
+
+      var top = document.createElement('div');
+      top.className = 'note-top';
+
+      var title = document.createElement('span');
+      title.className = 'note-title';
+      title.textContent = displayTitle(note);
+
+      var date = document.createElement('span');
+      date.className = 'note-date';
+      date.textContent = shortDate(note.updatedAt);
+
+      top.appendChild(title);
+      top.appendChild(date);
+
+      var snippet = document.createElement('div');
+      snippet.className = 'note-snippet';
+      var clean = (note.text || note.translation || '').replace(/\s+/g, ' ').trim();
+      snippet.textContent = clean || '还没有内容，点击开始记录';
+
+      item.appendChild(top);
+      item.appendChild(snippet);
+      fragment.appendChild(item);
+    });
+    els.noteList.appendChild(fragment);
+  }
+
+  function scheduleListRender() {
+    window.clearTimeout(listTimer);
+    listTimer = window.setTimeout(renderList, 320);
+  }
+
+  function updateActiveNoteListItem() {
+    var note = getCurrent();
+    var item = els.noteList.querySelector('.note-item.active');
+    if (!note || !item) return;
+    var title = item.querySelector('.note-title');
+    var snippet = item.querySelector('.note-snippet');
+    var date = item.querySelector('.note-date');
+    if (title) title.textContent = displayTitle(note);
+    if (snippet) {
+      var clean = (note.text || note.translation || '').replace(/\s+/g, ' ').trim();
+      snippet.textContent = clean || '还没有内容，点击开始记录';
+    }
+    if (date) date.textContent = shortDate(note.updatedAt);
+  }
+
+  /* ── Note actions ──────────────────────────────── */
+
+  function selectNote(id) {
+    if (id === currentId) return;
+    clearAutoTranslateTimer();
+    endSessionForNavigation();
+    var note = null;
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) { note = notes[i]; break; }
+    }
+    if (!note) return;
+    saveNow();
+    currentId = note.id;
+    storageSet(ACTIVE_KEY, note.id);
+    els.titleInput.value = note.title;
+    els.editor.value = note.text;
+    els.translationEditor.value = note.translation;
+    els.editor.scrollTop = 0;
+    els.translationEditor.scrollTop = 0;
+    applyDirectionUI(noteDirection(note));
+    setSaveState('saved');
+    updateMeta();
+    updateTranslationChrome(note);
+    renderList();
+    warmCurrentDirection();
+  }
+
+  function createNote() {
+    clearAutoTranslateTimer();
+    endSessionForNavigation();
+    var note = makeNote('', '');
+    notes.unshift(note);
+    currentId = note.id;
+    storageSet(ACTIVE_KEY, note.id);
+    saveNow();
+    renderAll();
+    els.searchInput.value = '';
+    renderList();
+    els.titleInput.focus();
+  }
+
+  function requestDelete() {
+    var note = getCurrent();
+    if (!note) return;
+    endSessionForNavigation();
+    pendingDeleteId = note.id;
+    els.deleteNoteName.textContent = displayTitle(note);
+    els.deleteDialog.returnValue = 'cancel';
+    openDialog(els.deleteDialog);
+  }
+
+  function deleteNoteById(id) {
+    var index = -1;
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) { index = i; break; }
+    }
+    if (index === -1) return;
+    var deleted = notes[index];
+    var deletedIndex = index;
+    var blankId = null;
+    notes.splice(index, 1);
+    if (!notes.length) {
+      var blank = makeNote('', '');
+      notes.push(blank);
+      blankId = blank.id;
+    }
+    var newest = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; })[0];
+    currentId = newest.id;
+    storageSet(ACTIVE_KEY, currentId);
+    saveNow();
+    renderAll();
+    showToast('笔记已删除', 6000, function () {
+      if (blankId) {
+        var blankNote = getNoteById(blankId);
+        if (blankNote && !(blankNote.text || '').trim() && !(blankNote.title || '').trim()) {
+          notes = notes.filter(function (n) { return n.id !== blankId; });
+        }
+      }
+      var insertAt = Math.min(deletedIndex, notes.length);
+      notes.splice(insertAt, 0, deleted);
+      currentId = deleted.id;
+      storageSet(ACTIVE_KEY, currentId);
+      saveNow();
+      renderAll();
+      showToast('已恢复笔记');
+    });
+  }
+
+  function copyCurrentNote() {
+    var note = getCurrent();
+    if (!note) return;
+    var body = els.editor.value.trim();
+    var translated = els.translationEditor.value.trim();
+    if (!(note.title || '').trim() && !body && !translated) {
+      showToast('这条笔记还是空的');
+      return;
+    }
+    var conf = DIRS[noteDirection(note)];
+    var parts = [];
+    if ((note.title || '').trim()) parts.push(note.title.trim());
+    if (body) parts.push('【原文 · ' + conf.sourceLabel + '】\n' + body);
+    if (translated) parts.push('【译文 · ' + conf.targetLabel + '】\n' + translated);
+    var text = parts.join('\n\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast('笔记已复制');
+      }).catch(function () {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.top = '-9999px';
+    document.body.appendChild(temp);
+    temp.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    temp.remove();
+    showToast(ok ? '笔记已复制' : '复制失败，请手动选择文字');
+  }
+
+  function pushTimestampSegments(parts, note, level) {
+    parts.push('', level + ' 逐句字幕', '');
+    var segments = Array.isArray(note.segments) ? note.segments : [];
+    segments.forEach(function (segment) {
+      var text = (segment.text || '').replace(/\s*\n\s*/g, ' ').trim();
+      if (!text) return;
+      parts.push('- **' + formatCaptionTime(segment.ts) + '**  ' + text);
+      var translated = (segment.translation || '').replace(/\s*\n\s*/g, ' ').trim();
+      if (translated) parts.push('  > ' + translated);
+    });
+    parts.push('');
+  }
+
+  function noteToMarkdown(note, includeTimestamps) {
+    var title = (note.title || '').trim() || displayTitle(note);
+    var body = (note.text || '').trim();
+    var translated = (note.translation || '').trim();
+    var conf = DIRS[noteDirection(note)];
+    var parts = ['# ' + title, '', '*' + fullDate(note.updatedAt) + ' · ' + conf.sourceLabel + ' → ' + conf.targetLabel + '*'];
+    if (includeTimestamps && Array.isArray(note.segments) && note.segments.length) {
+      pushTimestampSegments(parts, note, '##');
+      return parts.join('\n') + '\n';
+    }
+    if (body) parts.push('', '## 原文 · ' + conf.sourceLabel, '', body);
+    if (translated) parts.push('', '## 译文 · ' + conf.targetLabel, '', translated);
+    return parts.join('\n') + '\n';
+  }
+
+  function downloadBlob(filename, blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+  }
+
+  function downloadText(filename, content) {
+    var blob = new Blob(['﻿' + content], { type: 'text/markdown;charset=utf-8' });
+    downloadBlob(filename, blob);
+  }
+
+  function exportCurrentNote(includeTimestamps) {
+    var note = getCurrent();
+    if (!note) return;
+    var title = (note.title || '').trim() || displayTitle(note);
+    downloadText(safeFilename(title) + '-' + dateStamp(note.updatedAt) + '.md',
+      noteToMarkdown(note, includeTimestamps));
+    showToast('笔记已导出');
+  }
+
+  function exportAllNotes(includeTimestamps) {
+    if (!notes.length) {
+      showToast('还没有可导出的笔记');
+      return;
+    }
+    var sorted = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    var parts = ['# 声笺 · 翻译笔记', '', '> 导出时间：' + fullDate(Date.now()) + '　·　共 ' + notes.length + ' 条', '', '---', ''];
+    sorted.forEach(function (note, index) {
+      var title = (note.title || '').trim() || displayTitle(note);
+      var conf = DIRS[noteDirection(note)];
+      var body = (note.text || '').trim();
+      var translated = (note.translation || '').trim();
+      parts.push('## ' + title);
+      parts.push('');
+      parts.push('*' + fullDate(note.updatedAt) + ' · ' + conf.sourceLabel + ' → ' + conf.targetLabel + '*');
+      if (includeTimestamps && Array.isArray(note.segments) && note.segments.length) {
+        pushTimestampSegments(parts, note, '###');
+      } else {
+        if (body) {
+          parts.push('');
+          parts.push('### 原文 · ' + conf.sourceLabel);
+          parts.push('');
+          parts.push(body);
+        }
+        if (translated) {
+          parts.push('');
+          parts.push('### 译文 · ' + conf.targetLabel);
+          parts.push('');
+          parts.push(translated);
+        }
+      }
+      parts.push('');
+      if (index !== sorted.length - 1) parts.push('---');
+      parts.push('');
+    });
+    downloadText('声笺翻译笔记-' + dateStamp(Date.now()) + '.md', parts.join('\n'));
+    showToast('全部笔记已导出');
+  }
+
+  function openExportDialog(scope) {
+    var note = getCurrent();
+    if (scope === 'current' && !note) return;
+    exportScope = scope === 'all' ? 'all' : 'current';
+    if (exportScope === 'all') {
+      els.exportDialogTitle.textContent = '导出全部笔记';
+      els.exportDialogSubtitle.textContent = '共 ' + notes.length + ' 条 · 选择文件格式';
+    } else {
+      els.exportDialogTitle.textContent = '导出当前笔记';
+      els.exportDialogSubtitle.textContent = displayTitle(note) + ' · 选择文件格式';
+    }
+    var selected = exportScope === 'all' ? notes : [note];
+    var hasSegments = selected.some(function (item) {
+      return item && Array.isArray(item.segments) && item.segments.length > 0;
+    });
+    els.exportTimestampRow.hidden = !hasSegments;
+    els.exportTimestamps.checked = hasSegments;
+    openDialog(els.exportDialog);
+  }
+
+  function exportDocx(scope, includeTimestamps) {
+    var sorted = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    var selected = scope === 'all' ? sorted : [getCurrent()].filter(Boolean);
+    if (!selected.length) {
+      showToast('没有可导出的笔记');
+      return;
+    }
+
+    var exportNotes = selected.map(function (note) {
+      var conf = DIRS[noteDirection(note)];
+      return {
+        title: (note.title || '').trim() || displayTitle(note),
+        meta: fullDate(note.updatedAt) + ' · ' + conf.sourceLabel + ' → ' + conf.targetLabel,
+        source_label: conf.sourceLabel,
+        target_label: conf.targetLabel,
+        text: note.text || '',
+        translation: note.translation || '',
+        segments: includeTimestamps && Array.isArray(note.segments)
+          ? note.segments.map(function (segment) {
+            return {
+              time: formatCaptionTime(segment.ts),
+              text: segment.text || '',
+              translation: segment.translation || '',
+              state: segment.translationState || 'pending'
+            };
+          })
+          : []
+      };
+    });
+
+    var filename;
+    var docTitle;
+    var subtitle;
+    if (scope === 'all') {
+      filename = '声笺翻译笔记-' + dateStamp(Date.now()) + '.docx';
+      docTitle = '声笺 · 全部翻译笔记';
+      subtitle = '导出时间：' + fullDate(Date.now()) + ' · 共 ' + selected.length + ' 条';
+    } else {
+      var current = selected[0];
+      var conf = DIRS[noteDirection(current)];
+      var title = (current.title || '').trim() || displayTitle(current);
+      filename = safeFilename(title) + '-' + dateStamp(current.updatedAt) + '.docx';
+      docTitle = title;
+      subtitle = '导出时间：' + fullDate(Date.now()) + ' · ' +
+        conf.sourceLabel + ' → ' + conf.targetLabel;
+    }
+
+    showToast('正在生成 Word 文档…', 3000);
+    fetch('/api/export/docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: scope,
+        doc_title: docTitle,
+        subtitle: subtitle,
+        filename: filename,
+        notes: exportNotes
+      })
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          throw new Error(data.error || '生成 Word 文档失败');
+        });
+      }
+      return response.blob();
+    }).then(function (blob) {
+      if (!blob || blob.size < 100) throw new Error('生成的 Word 文档为空');
+      downloadBlob(filename, blob);
+      showToast('Word 文档已导出');
+    }).catch(function (error) {
+      var message = error && error.message ? error.message : '导出失败';
+      if (/Failed to fetch|NetworkError|Load failed/i.test(message)) {
+        message = '无法连接本地服务，请通过启动脚本打开';
+      }
+      showToast('Word 导出失败：' + message, 5600);
+    });
+  }
+
+  function exportBackup() {
+    var payload = {
+      app: 'shengjian',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      notes: notes
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    downloadBlob('声笺完整备份-' + dateStamp(Date.now()) + '.json', blob);
+    showToast('完整备份已导出');
+  }
+
+  function importBackupFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result || ''));
+        var list = Array.isArray(parsed) ? parsed :
+          (parsed && Array.isArray(parsed.notes) ? parsed.notes : null);
+        if (!list || !list.length) throw new Error('没有笔记数据');
+        var normalized = list
+          .filter(function (n) { return n && typeof n === 'object'; })
+          .map(normalizeNote);
+        if (!normalized.length) throw new Error('没有有效的笔记');
+        if (!window.confirm('导入备份将替换当前全部笔记，共 ' + normalized.length +
+          ' 条。是否继续？')) return;
+        clearAutoTranslateTimer();
+        notes = normalized;
+        lastTranslatedText = {};
+        translationBlockState = {};
+        currentId = notes.slice().sort(function (a, b) {
+          return b.updatedAt - a.updatedAt;
+        })[0].id;
+        storageSet(ACTIVE_KEY, currentId);
+        saveNow();
+        renderAll();
+        if (els.settingsDialog.open) els.settingsDialog.close();
+        showToast('备份已导入，共 ' + notes.length + ' 条笔记');
+      } catch (error) {
+        showSettingsError('导入失败：' + (error.message || '备份文件格式不正确'));
+      } finally {
+        els.importBackupInput.value = '';
+      }
+    };
+    reader.onerror = function () {
+      showSettingsError('读取备份文件失败');
+      els.importBackupInput.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  /* ── Speech recognition ────────────────────────── */
+
+  function ensureRecognition() {
+    if (recognition) return recognition;
+    recognition = new SpeechRecognitionCtor();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = function () {
+      restartCount = 0;
+    };
+
+    recognition.onresult = function (event) {
+      if (!recordingActive) return;
+      var interim = '';
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var result = event.results[i];
+        var transcript = result[0] ? result[0].transcript : '';
+        if (result.isFinal) {
+          appendDictation(transcript);
+        } else {
+          interim += transcript;
+        }
+      }
+      pendingInterim = interim;
+      setInterim(interim);
+    };
+
+    recognition.onerror = function (event) {
+      var err = event.error;
+      if (err === 'no-speech' || err === 'aborted') return;
+
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        failRecording('麦克风权限未开启。请允许浏览器使用麦克风后重试。');
+        return;
+      }
+      if (err === 'network') {
+        failRecording('语音识别服务连接失败，请检查网络，或改用 Microsoft Edge 打开。');
+        return;
+      }
+      if (err === 'audio-capture') {
+        failRecording('没有检测到可用的麦克风，请检查设备连接和系统权限。');
+        return;
+      }
+      if (err === 'language-not-supported') {
+        failRecording('当前浏览器不支持所选语言，请换一种语言再试。');
+        return;
+      }
+      showToast('语音识别出现短暂问题，正在尝试恢复…');
+    };
+
+    recognition.onend = function () {
+      if (!recordingActive) return;
+
+      if (keepAlive && !manualStop) {
+        pendingInterim = '';
+        setInterim('');
+        window.setTimeout(function () {
+          if (!recordingActive || !keepAlive || manualStop) return;
+          try {
+            recognition.lang = DIRS[currentDirection].speech;
+            recognition.start();
+          } catch (e) {
+            restartCount += 1;
+            if (restartCount >= 4) {
+              failRecording('语音识别意外中断，请重新开始记录。');
+            } else {
+              window.setTimeout(function () {
+                if (!recordingActive || manualStop) return;
+                try {
+                  recognition.start();
+                } catch (e2) {
+                  failRecording('语音识别意外中断，请重新开始记录。');
+                }
+              }, 500);
+            }
+          }
+        }, 300);
+        return;
+      }
+
+      if (pendingInterim.trim()) appendDictation(pendingInterim);
+      finishSession();
+    };
+
+    return recognition;
+  }
+
+  function startRecording() {
+    if (recordingActive) return;
+    clearAutoTranslateTimer();
+
+    if (retranslateInFlight || pendingTranslationCount > 0) {
+      showToast('正在翻译，请稍候再开始记录');
+      return;
+    }
+    if (pendingAsrCount > 0 || cloudTeardownPending || iflytekSession) {
+      showToast('正在完成上一段音频识别，请稍候');
+      return;
+    }
+
+    var asrMode = appConfig.asr.mode;
+    var useCloud = asrMode === 'api';
+    var useIflytek = asrMode === 'iflytek';
+    if (useCloud) {
+      if (!appConfig.asr.configured) {
+        showToast('请先在设置中配置云端语音识别 API');
+        openSettings();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        showToast('当前浏览器不支持录音上传，请在设置中改用浏览器识别', 5200);
+        return;
+      }
+    } else if (useIflytek) {
+      if (!appConfig.iflytek.configured) {
+        showToast('请先在设置中配置讯飞 APPID、APIKey 和 APISecret');
+        openSettings();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+          !window.WebSocket || !(window.AudioContext || window.webkitAudioContext)) {
+        showToast('当前浏览器不支持讯飞流式识别所需的录音/WebSocket 能力', 5600);
+        return;
+      }
+    } else if (!SpeechRecognitionCtor) {
+      showToast('当前浏览器不支持语音识别，请用 Microsoft Edge 打开本页面', 5200);
+      openDialog(els.helpDialog);
+      return;
+    }
+
+    if (!getCurrent()) {
+      var fresh = makeNote('', '');
+      notes.unshift(fresh);
+      currentId = fresh.id;
+      renderAll();
+    } else if (getCurrent().welcome) {
+      var blank = makeNote('', '');
+      notes.unshift(blank);
+      currentId = blank.id;
+      storageSet(ACTIVE_KEY, currentId);
+      renderAll();
+    }
+
+    var note = getCurrent();
+    applyDirectionUI(noteDirection(note));
+    note.direction = noteDirection(note);
+
+    saveNow();
+    ensureTranslationStatus();
+    warmCurrentDirection();
+
+    if (useIflytek) {
+      startIflytekSession(note);
+      return;
+    }
+
+    if (useCloud) {
+      startCloudSession(note);
+      return;
+    }
+
+    manualStop = false;
+    keepAlive = true;
+    pendingInterim = '';
+    restartCount = 0;
+    sessionHasAppended = false;
+
+    try {
+      ensureRecognition();
+      recognition.lang = DIRS[currentDirection].speech;
+      recognition.start();
+    } catch (e) {
+      showToast('无法启动语音识别，请稍后重试或刷新页面');
+      keepAlive = false;
+      return;
+    }
+
+    recordingActive = true;
+    setRecordingUI(true);
+    updateTranslationChrome(note);
+    startTimer();
+    startMeter();
+    setInterim('');
+    els.editor.focus({ preventScroll: true });
+  }
+
+  function stopRecording() {
+    if (!recordingActive) return;
+    if (iflytekSession) {
+      stopIflytekSession(false);
+      return;
+    }
+    if (cloudSession) {
+      stopCloudRecording(false);
+      return;
+    }
+    manualStop = true;
+    keepAlive = false;
+    try {
+      recognition.stop();
+    } catch (e) {
+      if (pendingInterim.trim()) appendDictation(pendingInterim);
+      finishSession();
+      return;
+    }
+    window.clearTimeout(stopFallback);
+    stopFallback = window.setTimeout(function () {
+      if (!recordingActive) return;
+      if (pendingInterim.trim()) appendDictation(pendingInterim);
+      finishSession();
+    }, 1800);
+  }
+
+  function failRecording(message) {
+    if (!recordingActive) {
+      showToast(message, 5600);
+      return;
+    }
+    keepAlive = false;
+    manualStop = true;
+    pendingInterim = '';
+    recordingActive = false;
+    try { recognition.abort(); } catch (e) { /* ignore */ }
+    finishSession();
+    showToast(message, 6200);
+  }
+
+  function endSessionForNavigation() {
+    if (!recordingActive) return;
+    if (iflytekSession) {
+      stopIflytekSession(true);
+      return;
+    }
+    if (cloudSession) {
+      stopCloudRecording(true);
+      return;
+    }
+    keepAlive = false;
+    manualStop = true;
+    if (pendingInterim.trim()) appendDictation(pendingInterim);
+    recordingActive = false;
+    try { recognition.abort(); } catch (e) { /* ignore */ }
+    finishSession();
+  }
+
+  function finishSession() {
+    recordingActive = false;
+    manualStop = false;
+    keepAlive = false;
+    pendingInterim = '';
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    window.clearTimeout(stopFallback);
+    stopFallback = null;
+    stopMeter();
+    setInterim('');
+    setRecordingUI(false);
+    saveNow();
+    renderList();
+    updateTranslationChrome(getCurrent());
+  }
+
+  function appendTranscriptToNote(note, text, firstSegment) {
+    if (!note || !text) return;
+    var base = note.text || '';
+    var prefix = '';
+    if (firstSegment) {
+      if (base.trim()) {
+        prefix = base.endsWith('\n') ? '\n' : '\n\n';
+      }
+    } else if (base && !/\s$/.test(base)) {
+      if (/[A-Za-z0-9.!?,;:]$/.test(base) && /^[A-Za-z0-9]/.test(text)) prefix = ' ';
+    }
+
+    note.text = base + prefix + text;
+    note.updatedAt = Date.now();
+    if (note.id === currentId) {
+      els.editor.value = note.text;
+      updateCharCount();
+      els.editor.scrollTop = els.editor.scrollHeight;
+    }
+    scheduleSave();
+    if (note.id === currentId) {
+      updateActiveNoteListItem();
+    } else {
+      scheduleListRender();
+    }
+  }
+
+  function appendDictation(raw) {
+    var text = (raw || '').trim();
+    if (!text) return;
+    var note = getCurrent();
+    if (!note) return;
+
+    var firstSegment = !sessionHasAppended;
+    sessionHasAppended = true;
+    var segment = addTranscriptSegment(note, text, Date.now());
+    appendTranscriptToNote(note, text, firstSegment);
+    queueAutoTranslation(text, note.id, DIRS[noteDirection(note)], firstSegment,
+      segment ? segment.id : null);
+    if (segment) updateCaptionSegment(note.id, segment.id);
+  }
+
+  /* ── Cloud speech recognition (Whisper API) ────── */
+
+  function pickAudioMimeType() {
+    if (!window.MediaRecorder) return '';
+    var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    for (var i = 0; i < types.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+      } catch (e) { /* ignore */ }
+    }
+    return '';
+  }
+
+  function setCloudDockMessage(message) {
+    els.dockStatus.textContent = '云端识别';
+    els.interimText.textContent = message;
+    els.interimText.classList.remove('empty');
+  }
+
+  function startCloudSession(note) {
+    var mimeType = pickAudioMimeType();
+    var session = {
+      noteId: note.id,
+      direction: currentDirection,
+      firstText: true,
+      active: true,
+      stream: null,
+      recorder: null,
+      segmentTimer: null,
+      mimeType: mimeType
+    };
+    cloudSession = session;
+    cloudTeardownPending = false;
+    recordingActive = true;
+    manualStop = false;
+    keepAlive = false;
+    pendingInterim = '';
+    sessionHasAppended = false;
+
+    setRecordingUI(true);
+    updateTranslationChrome(note);
+    startTimer();
+    setCloudDockMessage('正在打开麦克风…');
+
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    }).then(function (stream) {
+      if (!session.active || cloudSession !== session) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        return;
+      }
+      session.stream = stream;
+      session.vadEnabled = !!(stream.getAudioTracks && stream.getAudioTracks().length);
+      startMeter(stream);
+      startCloudSegment(session);
+    }).catch(function (error) {
+      if (!session.active) return;
+      session.active = false;
+      if (cloudSession === session) cloudSession = null;
+      recordingActive = false;
+      window.clearInterval(timerInterval);
+      timerInterval = null;
+      stopMeter();
+      setRecordingUI(false);
+      saveNow();
+      updateTranslationChrome(getCurrent());
+      showToast('无法打开麦克风：' + (error && error.message ? error.message : '请检查系统权限'), 5600);
+    });
+  }
+
+  function startCloudSegment(session) {
+    if (!session.active || !session.stream) return;
+    var rec;
+    try {
+      rec = session.mimeType
+        ? new MediaRecorder(session.stream, { mimeType: session.mimeType })
+        : new MediaRecorder(session.stream);
+    } catch (e) {
+      try {
+        rec = new MediaRecorder(session.stream);
+      } catch (e2) {
+        showToast('无法启动录音：' + (e2.message || e2.name), 5200);
+        stopCloudRecording(true);
+        return;
+      }
+    }
+
+    var chunks = [];
+    session.segmentStartedAt = Date.now();
+    session.vadTimer = null;
+    session.vadSamples = 0;
+    session.vadHadVoice = false;
+    session.vadPeak = 0;
+    session.vadLastVoice = 0;
+    session.vadStarted = performance.now();
+
+    rec.ondataavailable = function (event) {
+      if (event.data && event.data.size) chunks.push(event.data);
+    };
+    rec.onstop = function () {
+      window.clearTimeout(session.segmentTimer);
+      window.clearInterval(session.vadTimer);
+      session.vadTimer = null;
+      var blob = new Blob(chunks, { type: rec.mimeType || session.mimeType || 'audio/webm' });
+      var vadUsable = session.vadEnabled && session.vadSamples > 0;
+      var shouldSend = !vadUsable || session.vadHadVoice || session.vadPeak >= VAD_QUIET_RMS;
+      if (blob.size > 1200 && shouldSend) {
+        enqueueCloudAudio(session, blob, session.segmentStartedAt);
+      }
+      if (session.active) {
+        setCloudDockMessage('云端识别中 · 智能切段（最长 8 秒）');
+        startCloudSegment(session);
+      } else {
+        cloudTeardownPending = false;
+        stopMeter();
+      }
+    };
+    rec.onerror = function () {
+      showToast('录音过程出错，已停止云端识别', 5200);
+      stopCloudRecording(true);
+    };
+
+    session.recorder = rec;
+    try {
+      rec.start();
+    } catch (e) {
+      showToast('无法启动录音：' + (e.message || e.name), 5200);
+      stopCloudRecording(true);
+      return;
+    }
+    setCloudDockMessage('云端识别中 · 智能切段（最长 8 秒）');
+    session.segmentTimer = window.setTimeout(function () {
+      if (session.recorder === rec && rec.state === 'recording') {
+        try { rec.stop(); } catch (e) { /* ignore */ }
+      }
+    }, CLOUD_SEGMENT_MS);
+
+    if (session.vadEnabled) {
+      session.vadTimer = window.setInterval(function () {
+        if (session.recorder !== rec) return;
+        var level = readInputLevel();
+        if (level == null) return;
+        session.vadSamples += 1;
+        session.vadPeak = Math.max(session.vadPeak, level);
+        var now = performance.now();
+        if (level >= VAD_VOICE_RMS) {
+          session.vadHadVoice = true;
+          session.vadLastVoice = now;
+        } else if (session.vadHadVoice &&
+                   now - session.vadLastVoice >= VAD_SILENCE_MS &&
+                   now - session.vadStarted >= VAD_MIN_SEGMENT_MS) {
+          if (rec.state === 'recording') {
+            try { rec.stop(); } catch (e) { /* ignore */ }
+          }
+        }
+      }, 120);
+    }
+  }
+
+  function readInputLevel() {
+    if (!analyser || !meterCtx || meterCtx.state !== 'running') return null;
+    try {
+      var data = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(data);
+      var sum = 0;
+      for (var i = 0; i < data.length; i++) {
+        var value = (data[i] - 128) / 128;
+        sum += value * value;
+      }
+      return Math.sqrt(sum / data.length);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function stopCloudRecording(silent) {
+    var session = cloudSession;
+    if (!session) {
+      recordingActive = false;
+      setRecordingUI(false);
+      return;
+    }
+    session.active = false;
+    cloudSession = null;
+    recordingActive = false;
+    manualStop = false;
+    keepAlive = false;
+    window.clearTimeout(session.segmentTimer);
+    window.clearInterval(session.vadTimer);
+    session.vadTimer = null;
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    setRecordingUI(false);
+    setInterim('');
+    saveNow();
+    renderList();
+    updateTranslationChrome(getCurrent());
+
+    var rec = session.recorder;
+    if (rec && rec.state !== 'inactive') {
+      cloudTeardownPending = true;
+      try {
+        rec.stop();
+      } catch (e) {
+        cloudTeardownPending = false;
+        stopMeter();
+      }
+    } else {
+      cloudTeardownPending = false;
+      stopMeter();
+    }
+    if (!silent) {
+      showToast('已停止录音，正在完成最后一段识别…', 3300);
+    }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = String(reader.result || '');
+        var comma = result.indexOf(',');
+        resolve(comma >= 0 ? result.slice(comma + 1) : result);
+      };
+      reader.onerror = function () { reject(new Error('读取录音失败')); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function enqueueCloudAudio(session, blob, capturedAt) {
+    var segmentAt = Number(capturedAt) || Date.now();
+    pendingAsrCount += 1;
+    updateCaptionStatus();
+    asrQueue = asrQueue
+      .then(function () { return blobToBase64(blob); })
+      .then(function (base64) {
+        return fetch('/api/asr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            audio_base64: base64,
+            mime_type: blob.type || 'audio/webm',
+            language: DIRS[session.direction].source
+          })
+        }).then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            if (!response.ok) throw new Error(data.error || ('语音识别请求失败（' + response.status + '）'));
+            return data;
+          });
+        });
+      })
+      .then(function (result) {
+        asrWarned = false;
+        var text = (result.text || '').trim();
+        if (text) {
+          appendCloudTranscript(session, text, segmentAt);
+        }
+        if (recordingActive && cloudSession === session && session.noteId === currentId) {
+          setCloudDockMessage(text || '正在识别音频片段…');
+        }
+      })
+      .catch(function (error) {
+        if (!asrWarned) {
+          asrWarned = true;
+          var message = error && error.message ? error.message : '未知错误';
+          if (/Failed to fetch|NetworkError|Load failed/i.test(message)) {
+            message = '无法连接本地服务，请通过启动脚本打开页面';
+          }
+          showToast('云端语音识别失败：' + message, 6200);
+        }
+      })
+      .then(function () {
+        pendingAsrCount = Math.max(0, pendingAsrCount - 1);
+        updateCaptionStatus();
+        if (pendingAsrCount === 0) {
+          if (recordingActive && cloudSession === session && session.noteId === currentId) {
+            setCloudDockMessage('云端识别中 · 请继续说话');
+          }
+          updateTranslationChrome(getCurrent());
+        }
+      });
+  }
+
+  function appendCloudTranscript(session, text, at) {
+    var note = getNoteById(session.noteId);
+    if (!note) return;
+    var firstSegment = session.firstText;
+    session.firstText = false;
+    var segment = addTranscriptSegment(note, text, at || Date.now());
+    appendTranscriptToNote(note, text, firstSegment);
+    queueAutoTranslation(text, note.id, DIRS[session.direction], firstSegment,
+      segment ? segment.id : null);
+    if (segment) updateCaptionSegment(note.id, segment.id);
+  }
+
+  /* ── iFlytek IAT streaming (Chinese) ───────────── */
+
+  function setIflytekDockText(text) {
+    els.dockStatus.textContent = '讯飞识别';
+    els.interimText.textContent = text || '讯飞识别中，请说话…';
+    els.interimText.classList.toggle('empty', !text);
+  }
+
+  function downsamplePcm(input, inRate, outRate) {
+    if (inRate === outRate) return input;
+    var ratio = inRate / outRate;
+    var outLength = Math.max(1, Math.floor(input.length / ratio));
+    var result = new Float32Array(outLength);
+    for (var i = 0; i < outLength; i++) {
+      var start = Math.floor(i * ratio);
+      var end = Math.min(input.length, Math.floor((i + 1) * ratio));
+      if (end <= start) end = start + 1;
+      var sum = 0;
+      for (var j = start; j < end; j++) sum += input[j];
+      result[i] = sum / (end - start);
+    }
+    return result;
+  }
+
+  function pcmChunkToBase64(samples) {
+    var bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+    var binary = '';
+    var step = 4096;
+    for (var i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  }
+
+  function setupIflytekCapture(session) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      session.audioCtx = ctx;
+      var source = ctx.createMediaStreamSource(session.stream);
+      var processor = ctx.createScriptProcessor(4096, 1, 1);
+      var mute = ctx.createGain();
+      mute.gain.value = 0;
+      source.connect(processor);
+      processor.connect(mute);
+      mute.connect(ctx.destination);
+      session.captureSource = source;
+      session.processor = processor;
+      session.muteNode = mute;
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var inputRate = ctx.sampleRate;
+
+      processor.onaudioprocess = function (event) {
+        if (session.cleaned) return;
+        if (!session.active && !session.stopRequested) return;
+        var input = event.inputBuffer.getChannelData(0);
+        var down = downsamplePcm(input, inputRate, 16000);
+        for (var i = 0; i < down.length; i++) {
+          var value = Math.max(-1, Math.min(1, down[i]));
+          session.sampleBuf.push(value < 0 ? value * 0x8000 : value * 0x7fff);
+        }
+        while (session.sampleBuf.length >= 640) {
+          var chunk = new Int16Array(640);
+          for (var j = 0; j < 640; j++) chunk[j] = session.sampleBuf[j];
+          session.sampleBuf = session.sampleBuf.slice(640);
+          session.pcmQueue.push(chunk);
+          if (session.pcmQueue.length > 25) session.pcmQueue.shift();
+        }
+      };
+    } catch (error) {
+      failIflytekSession(session, '无法启动讯飞音频采集：' + (error.message || error.name));
+    }
+  }
+
+  function startIflytekSender(session) {
+    session.senderTimer = window.setInterval(function () {
+      var ws = session.ws;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      if (session.firstFrame) {
+        if (!session.pcmQueue.length) return;
+        var firstChunk = session.pcmQueue.shift();
+        var business = {
+          language: session.language || 'zh_cn',
+          domain: 'iat',
+          accent: 'mandarin',
+          eos: 3000
+        };
+        if (business.language === 'zh_cn') {
+          business.ptt = 1;
+          business.rlang = 'zh-cn';
+          business.ltc = 1;
+        }
+        var firstPayload = {
+          common: { app_id: session.appId },
+          business: business,
+          data: {
+            status: 0,
+            format: 'audio/L16;rate=16000',
+            encoding: 'raw',
+            audio: pcmChunkToBase64(firstChunk)
+          }
+        };
+        try {
+          ws.send(JSON.stringify(firstPayload));
+          session.firstFrame = false;
+        } catch (e) { /* onclose handles */ }
+        return;
+      }
+      if (session.pcmQueue.length) {
+        var chunk = session.pcmQueue.shift();
+        try {
+          ws.send(JSON.stringify({
+            data: {
+              status: 1,
+              format: 'audio/L16;rate=16000',
+              encoding: 'raw',
+              audio: pcmChunkToBase64(chunk)
+            }
+          }));
+        } catch (e) { return; }
+        return;
+      }
+      if (session.stopRequested && !session.finalSent) {
+        session.finalSent = true;
+        try { ws.send(JSON.stringify({ data: { status: 2 } })); } catch (e) { /* ignore */ }
+      }
+    }, 40);
+  }
+
+  function finalizeIflytekUtterance(session) {
+    if (!session) return;
+    var text = (session.currentText || '').trim();
+    var at = session.sentenceStartedAt || Date.now();
+    session.currentText = '';
+    session.sentenceStartedAt = 0;
+    setInterim('');
+    if (!text) {
+      if (session.active) setIflytekDockText('讯飞识别中，请说话…');
+      return;
+    }
+    var note = getNoteById(session.noteId);
+    if (!note) return;
+    var firstSegment = session.firstText;
+    session.firstText = false;
+    var segment = addTranscriptSegment(note, text, at);
+    appendTranscriptToNote(note, text, firstSegment);
+    queueAutoTranslation(text, note.id, DIRS[session.direction], firstSegment,
+      segment ? segment.id : null);
+    if (segment) updateCaptionSegment(note.id, segment.id);
+    if (session.active) setIflytekDockText('讯飞识别中，请说话…');
+    updateCaptionStatus();
+  }
+
+  function handleIflytekMessage(session, event) {
+    var payload;
+    try { payload = JSON.parse(event.data); } catch (e) { return; }
+    if (payload.code !== 0) {
+      failIflytekSession(session, '讯飞识别错误：' + (payload.message || ('code ' + payload.code)));
+      return;
+    }
+    var data = payload.data || {};
+    var result = data.result;
+    if (result) {
+      var fragment = '';
+      (result.ws || []).forEach(function (wordGroup) {
+        (wordGroup.cw || []).forEach(function (word) {
+          if (word && typeof word.w === 'string') fragment += word.w;
+        });
+      });
+      if (fragment) {
+        if (!session.currentText) session.sentenceStartedAt = Date.now();
+        session.currentText += fragment;
+        setInterim(session.currentText);
+      }
+      if (result.ls === true) {
+        finalizeIflytekUtterance(session);
+      }
+    }
+    if (data.status === 2) {
+      finalizeIflytekUtterance(session);
+      try { if (session.ws) session.ws.close(1000); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function scheduleIflytekReconnect(session) {
+    if (!session.active || session.cleaned) return;
+    session.retryCount = (session.retryCount || 0) + 1;
+    if (session.retryCount > 4) {
+      failIflytekSession(session, '讯飞连接多次中断，请检查网络或服务状态');
+      return;
+    }
+    window.clearTimeout(session.reconnectTimer);
+    session.reconnectTimer = window.setTimeout(function () {
+      if (session.active && !session.cleaned) connectIflytekWebSocket(session);
+    }, 700);
+  }
+
+  function connectIflytekWebSocket(session) {
+    if (!session.active || session.cleaned) return;
+    fetch('/api/iflytek/auth', { method: 'POST' })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (!response.ok) throw new Error(data.error || '讯飞鉴权失败');
+          return data;
+        });
+      })
+      .then(function (data) {
+        if (!session.active || session.cleaned) return;
+        if (!data.url || !data.app_id) throw new Error('讯飞鉴权返回缺少地址');
+        session.appId = data.app_id;
+        session.firstFrame = true;
+        session.finalSent = false;
+        var ws = new WebSocket(data.url);
+        session.ws = ws;
+        ws.onopen = function () {
+          if (!session.active || session.cleaned) {
+            try { ws.close(); } catch (e) { /* ignore */ }
+            return;
+          }
+          session.retryCount = 0;
+          setIflytekDockText('讯飞识别中，请说话…');
+          window.clearTimeout(session.rotateTimer);
+          session.rotateTimer = window.setTimeout(function () {
+            if (!session.active || session.cleaned) return;
+            finalizeIflytekUtterance(session);
+            try { ws.close(1000); } catch (e) { /* ignore */ }
+          }, 50000);
+        };
+        ws.onmessage = function (event) { handleIflytekMessage(session, event); };
+        ws.onerror = function () {
+          if (session.active) setIflytekDockText('讯飞连接异常，正在重连…');
+        };
+        ws.onclose = function () {
+          window.clearTimeout(session.rotateTimer);
+          session.ws = null;
+          if (!session.active || session.cleaned) {
+            cleanupIflytekSession(session);
+            return;
+          }
+          finalizeIflytekUtterance(session);
+          scheduleIflytekReconnect(session);
+        };
+      })
+      .catch(function (error) {
+        if (!session.active || session.cleaned) return;
+        failIflytekSession(session, error.message || '讯飞鉴权失败');
+      });
+  }
+
+  function stopIflytekCapture(session) {
+    if (!session) return;
+    if (session.processor) {
+      try {
+        session.processor.onaudioprocess = null;
+        session.processor.disconnect();
+      } catch (e) { /* ignore */ }
+      session.processor = null;
+    }
+    if (session.captureSource) {
+      try { session.captureSource.disconnect(); } catch (e) { /* ignore */ }
+      session.captureSource = null;
+    }
+    if (session.muteNode) {
+      try { session.muteNode.disconnect(); } catch (e) { /* ignore */ }
+      session.muteNode = null;
+    }
+    if (session.audioCtx) {
+      try { session.audioCtx.close(); } catch (e) { /* ignore */ }
+      session.audioCtx = null;
+    }
+  }
+
+  function cleanupIflytekSession(session) {
+    if (!session || session.cleaned) return;
+    session.cleaned = true;
+    finalizeIflytekUtterance(session);
+    window.clearInterval(session.senderTimer);
+    window.clearTimeout(session.rotateTimer);
+    window.clearTimeout(session.reconnectTimer);
+    window.clearTimeout(session.finishTimer);
+    try { if (session.ws) session.ws.close(1000); } catch (e) { /* ignore */ }
+    session.ws = null;
+    stopIflytekCapture(session);
+    stopMeter();
+    if (iflytekSession === session) iflytekSession = null;
+    recordingActive = false;
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    setRecordingUI(false);
+    setInterim('');
+    saveNow();
+    renderList();
+    updateTranslationChrome(getCurrent());
+    updateCaptionStatus();
+  }
+
+  function failIflytekSession(session, message) {
+    if (!session || session.cleaned) return;
+    session.active = false;
+    session.stopRequested = true;
+    recordingActive = false;
+    showToast(message, 6200);
+    cleanupIflytekSession(session);
+  }
+
+  function stopIflytekSession(silent) {
+    var session = iflytekSession;
+    if (!session) return;
+    session.active = false;
+    session.stopRequested = true;
+    recordingActive = false;
+    session.stopRequested = true;
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    setRecordingUI(false);
+    saveNow();
+    renderList();
+    updateTranslationChrome(getCurrent());
+    stopIflytekCapture(session);
+    window.clearTimeout(session.finishTimer);
+    session.finishTimer = window.setTimeout(function () {
+      cleanupIflytekSession(session);
+    }, 2600);
+    if (session.ws && session.ws.readyState === WebSocket.OPEN) {
+      if (!silent) showToast('已停止录音，正在完成讯飞识别…', 3000);
+    } else {
+      cleanupIflytekSession(session);
+      if (!silent) showToast('已停止录音', 2500);
+    }
+  }
+
+  function startIflytekSession(note) {
+    var direction = noteDirection(note);
+    var session = {
+      noteId: note.id,
+      direction: direction,
+      language: direction === 'en_zh' ? 'en_us' : 'zh_cn',
+      active: true,
+      stopRequested: false,
+      stream: null,
+      audioCtx: null,
+      captureSource: null,
+      processor: null,
+      muteNode: null,
+      ws: null,
+      appId: '',
+      pcmQueue: [],
+      sampleBuf: [],
+      firstFrame: true,
+      finalSent: false,
+      currentText: '',
+      sentenceStartedAt: 0,
+      firstText: true,
+      senderTimer: null,
+      rotateTimer: null,
+      reconnectTimer: null,
+      finishTimer: null,
+      retryCount: 0,
+      cleaned: false
+    };
+    iflytekSession = session;
+    recordingActive = true;
+    setRecordingUI(true);
+    updateTranslationChrome(note);
+    startTimer();
+    setInterim('');
+    setIflytekDockText('正在打开麦克风…');
+
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    }).then(function (stream) {
+      if (!session.active || session.cleaned) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        return;
+      }
+      session.stream = stream;
+      startMeter(stream);
+      setupIflytekCapture(session);
+      startIflytekSender(session);
+      connectIflytekWebSocket(session);
+    }).catch(function (error) {
+      failIflytekSession(session, '无法打开麦克风：' + (error.message || '请检查系统权限'));
+    });
+  }
+
+  function setRecordingUI(active) {
+    els.recordBtn.classList.toggle('is-recording', active);
+    els.recordBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    els.recordLabel.textContent = active ? '停止记录' : '开始记录';
+    els.editorCard.classList.toggle('is-recording', active);
+    els.recordDock.classList.toggle('show', active);
+    els.recordDock.setAttribute('aria-hidden', active ? 'false' : 'true');
+    els.directionBtn.disabled = active;
+    els.settingsBtn.disabled = active;
+    els.retranslateBtn.disabled = active || retranslateInFlight || pendingTranslationCount > 0;
+    if (!active) {
+      els.dockStatus.textContent = '正在聆听';
+      window.clearInterval(timerInterval);
+      timerInterval = null;
+      els.timer.textContent = '00:00';
+    }
+    updateCaptionStatus();
+  }
+
+  function setInterim(text) {
+    var clean = (text || '').trim();
+    if (clean) {
+      els.interimText.textContent = clean;
+      els.interimText.classList.remove('empty');
+      els.dockStatus.textContent = '实时转写';
+    } else {
+      els.interimText.textContent = '说出你的想法…';
+      els.interimText.classList.add('empty');
+      els.dockStatus.textContent = '正在聆听';
+    }
+    if (captionOpen) {
+      els.captionInterim.textContent = clean;
+    }
+  }
+
+  function startTimer() {
+    window.clearInterval(timerInterval);
+    var started = Date.now();
+    els.timer.textContent = '00:00';
+    timerInterval = window.setInterval(function () {
+      var total = Math.floor((Date.now() - started) / 1000);
+      var minutes = Math.floor(total / 60);
+      var seconds = total % 60;
+      els.timer.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    }, 250);
+  }
+
+  /* ── Microphone visualizer ─────────────────────── */
+
+  function attachMeterStream(stream, token) {
+    if (token !== meterToken) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      return;
+    }
+    meterStream = stream;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      meterCtx = new Ctx();
+      var source = meterCtx.createMediaStreamSource(stream);
+      analyser = meterCtx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.8;
+      source.connect(analyser);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      if (meterCtx.state === 'suspended') {
+        meterCtx.resume().catch(function () {});
+      }
+    } catch (e) {
+      if (token === meterToken) {
+        analyser = null;
+        freqData = null;
+      }
+    }
+  }
+
+  function startMeter(providedStream) {
+    stopMeter();
+    var token = ++meterToken;
+    waveValues = new Array(32).fill(0);
+    drawWave(token);
+
+    if (providedStream) {
+      attachMeterStream(providedStream, token);
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    }).then(function (stream) {
+      if (token !== meterToken || !recordingActive) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
+      attachMeterStream(stream, token);
+    }).catch(function () {
+      if (token === meterToken) {
+        analyser = null;
+        freqData = null;
+      }
+    });
+  }
+
+  function stopMeter() {
+    meterToken += 1;
+    if (waveRaf) {
+      cancelAnimationFrame(waveRaf);
+      waveRaf = null;
+    }
+    if (meterStream) {
+      meterStream.getTracks().forEach(function (track) { track.stop(); });
+      meterStream = null;
+    }
+    if (meterCtx) {
+      try { meterCtx.close(); } catch (e) { /* ignore */ }
+      meterCtx = null;
+    }
+    analyser = null;
+    freqData = null;
+  }
+
+  function drawWave(token) {
+    if (token !== meterToken) return;
+    var canvas = els.waveCanvas;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) {
+      waveRaf = requestAnimationFrame(function () { drawWave(token); });
+      return;
+    }
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pixelWidth = Math.round(rect.width * dpr);
+    var pixelHeight = Math.round(rect.height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    if (analyser && freqData) {
+      analyser.getByteFrequencyData(freqData);
+    }
+
+    var count = 32;
+    var gap = 3;
+    var barWidth = Math.max(2, (rect.width - gap * (count - 1)) / count);
+    var usable = freqData ? Math.floor(freqData.length * 0.62) : 0;
+    var now = performance.now();
+    var gradient = ctx.createLinearGradient(0, 0, 0, rect.height);
+    gradient.addColorStop(0, '#f2b795');
+    gradient.addColorStop(1, '#d4633f');
+    ctx.fillStyle = gradient;
+
+    for (var i = 0; i < count; i++) {
+      var target;
+      if (analyser && freqData) {
+        var idx = 1 + Math.floor((i / count) * usable);
+        var raw = freqData[Math.min(idx, freqData.length - 1)] / 255;
+        target = Math.min(1, Math.pow(raw, 0.72) * 1.35);
+      } else {
+        target = 0.17 + 0.09 * Math.sin(i * 0.58 + now * 0.0026) +
+          0.06 * Math.sin(i * 0.31 - now * 0.0042);
+      }
+      waveValues[i] += (target - waveValues[i]) * 0.38;
+      var h = Math.max(3, Math.min(rect.height * 0.9, waveValues[i] * rect.height));
+      var x = i * (barWidth + gap);
+      var y = (rect.height - h) / 2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, barWidth, h, barWidth / 2);
+      } else {
+        ctx.rect(x, y, barWidth, h);
+      }
+      ctx.fill();
+    }
+
+    waveRaf = requestAnimationFrame(function () { drawWave(token); });
+  }
+
+  /* ── Live captions ─────────────────────────────── */
+
+  function formatCaptionTime(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (value) {
+      return String(value).padStart(2, '0');
+    }).join(':');
+  }
+
+  function applyCaptionScale() {
+    captionScale = Math.min(1.8, Math.max(0.7, captionScale));
+    els.captionView.style.setProperty('--caption-scale', String(captionScale));
+  }
+
+  function adjustCaptionScale(delta) {
+    captionScale = Math.round((captionScale + delta) * 10) / 10;
+    applyCaptionScale();
+    storageSet('shengjian.captionScale.v1', String(captionScale));
+  }
+
+  function updateCaptionEmpty() {
+    els.captionEmpty.hidden = els.captionSegments.children.length > 0;
+  }
+
+  function applyCaptionTranslation(el, segment) {
+    el.classList.remove('pending', 'error');
+    if (segment.translationState === 'error') {
+      el.textContent = '翻译失败';
+      el.classList.add('error');
+    } else if (segment.translationState === 'done' && (segment.translation || '').trim()) {
+      el.textContent = segment.translation;
+    } else if (segment.translationState === 'done') {
+      el.textContent = '—';
+    } else {
+      el.textContent = '翻译中…';
+      el.classList.add('pending');
+    }
+  }
+
+  function scrollCaptionLatest() {
+    if (!captionOpen) return;
+    captionFollow = true;
+    els.captionLatestBtn.hidden = true;
+    els.captionBody.scrollTop = els.captionBody.scrollHeight;
+  }
+
+  function appendCaptionElement(segment) {
+    if (!captionOpen || !segment) return null;
+    if (captionElements[segment.id]) return captionElements[segment.id];
+
+    var item = document.createElement('div');
+    item.className = 'caption-item';
+    item.dataset.segmentId = segment.id;
+
+    var time = document.createElement('div');
+    time.className = 'caption-time';
+    time.textContent = formatCaptionTime(segment.ts);
+
+    var content = document.createElement('div');
+    content.className = 'caption-content';
+
+    var source = document.createElement('div');
+    source.className = 'caption-source';
+    source.textContent = segment.text;
+
+    var translation = document.createElement('div');
+    translation.className = 'caption-translation';
+    applyCaptionTranslation(translation, segment);
+
+    content.appendChild(source);
+    content.appendChild(translation);
+    item.appendChild(time);
+    item.appendChild(content);
+
+    if (captionLastId && captionElements[captionLastId]) {
+      captionElements[captionLastId].classList.remove('current');
+    }
+    item.classList.add('current');
+    captionLastId = segment.id;
+    captionElements[segment.id] = item;
+    els.captionSegments.appendChild(item);
+    updateCaptionEmpty();
+
+    if (captionFollow) {
+      window.requestAnimationFrame(function () {
+        els.captionBody.scrollTop = els.captionBody.scrollHeight;
+      });
+    }
+    return item;
+  }
+
+  function updateCaptionSegment(noteId, segmentId) {
+    if (!captionOpen || noteId !== captionNoteId || !segmentId) return;
+    var note = getNoteById(noteId);
+    var segment = findTranscriptSegment(note, segmentId);
+    if (!segment) return;
+    var item = captionElements[segmentId];
+    if (!item) {
+      appendCaptionElement(segment);
+    } else {
+      var translation = item.querySelector('.caption-translation');
+      if (translation) applyCaptionTranslation(translation, segment);
+      if (captionFollow) {
+        window.requestAnimationFrame(function () {
+          els.captionBody.scrollTop = els.captionBody.scrollHeight;
+        });
+      }
+    }
+    updateCaptionStatus();
+  }
+
+  function renderCaptionAll() {
+    if (!captionOpen) return;
+    var note = getNoteById(captionNoteId);
+    els.captionSegments.innerHTML = '';
+    captionElements = {};
+    captionLastId = null;
+    els.captionNoteTitle.textContent = note ? displayTitle(note) : '';
+    if (note && Array.isArray(note.segments)) {
+      for (var i = 0; i < note.segments.length; i++) {
+        appendCaptionElement(note.segments[i]);
+      }
+    }
+    updateCaptionEmpty();
+    updateCaptionStatus();
+    if (captionFollow) scrollCaptionLatest();
+  }
+
+  function updateCaptionStatus() {
+    if (!els.captionStatusText) return;
+    var active = recordingActive;
+    var status = active
+      ? (pendingAsrCount > 0 ? '识别中' : (pendingTranslationCount > 0 ? '翻译中' : '实时字幕'))
+      : '待机';
+    els.captionStatusText.textContent = status;
+    els.captionLive.classList.toggle('active', active);
+    els.captionRecordBtn.textContent = active ? '停止记录' : '开始记录';
+    els.captionRecordBtn.classList.toggle('is-recording', active);
+    var note = getNoteById(captionNoteId || currentId);
+    if (note) els.captionNoteTitle.textContent = displayTitle(note);
+  }
+
+  function openCaptions() {
+    captionOpen = true;
+    captionNoteId = currentId;
+    captionFollow = true;
+    els.captionView.classList.add('open');
+    els.captionView.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('captions-open');
+    applyCaptionScale();
+    els.captionInterim.textContent = '';
+    els.captionSegments.innerHTML = '';
+    captionElements = {};
+    captionLastId = null;
+    renderCaptionAll();
+    scrollCaptionLatest();
+    try { els.captionView.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
+
+  function closeCaptions() {
+    captionOpen = false;
+    els.captionView.classList.remove('open');
+    els.captionView.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('captions-open');
+    if (document.fullscreenElement === els.captionView && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    els.captionFullscreenBtn.textContent = '全屏';
+    els.captionInterim.textContent = '';
+    try { els.captionBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
+
+  function toggleCaptionFullscreen() {
+    if (!captionOpen) return;
+    if (!document.fullscreenElement) {
+      if (els.captionView.requestFullscreen) {
+        els.captionView.requestFullscreen().catch(function () {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  /* ── Event wiring ──────────────────────────────── */
+
+  els.noteList.addEventListener('click', function (event) {
+    var item = event.target.closest('.note-item');
+    if (item && item.dataset.id) selectNote(item.dataset.id);
+  });
+
+  els.newNoteBtn.addEventListener('click', createNote);
+  els.copyBtn.addEventListener('click', copyCurrentNote);
+  els.exportBtn.addEventListener('click', function () { openExportDialog('current'); });
+  els.exportAllBtn.addEventListener('click', function () { openExportDialog('all'); });
+  document.querySelectorAll('[data-export-format]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var format = button.getAttribute('data-export-format');
+      var scope = exportScope;
+      var includeTimestamps = !els.exportTimestampRow.hidden && els.exportTimestamps.checked;
+      if (els.exportDialog.open) els.exportDialog.close();
+      if (format === 'docx') {
+        exportDocx(scope, includeTimestamps);
+      } else if (scope === 'all') {
+        exportAllNotes(includeTimestamps);
+      } else {
+        exportCurrentNote(includeTimestamps);
+      }
+    });
+  });
+  els.deleteBtn.addEventListener('click', requestDelete);
+  els.settingsBtn.addEventListener('click', openSettings);
+  els.settingsForm.addEventListener('submit', saveSettings);
+  els.exportBackupBtn.addEventListener('click', exportBackup);
+  els.importBackupBtn.addEventListener('click', function () {
+    els.importBackupInput.click();
+  });
+  els.importBackupInput.addEventListener('change', function () {
+    if (els.importBackupInput.files && els.importBackupInput.files[0]) {
+      importBackupFile(els.importBackupInput.files[0]);
+    }
+  });
+  els.toast.addEventListener('click', function () {
+    if (!toastAction) return;
+    var action = toastAction;
+    toastAction = null;
+    window.clearTimeout(toastTimer);
+    els.toast.classList.remove('show', 'actionable');
+    action();
+  });
+  document.querySelectorAll('input[name="asrMode"]').forEach(function (radio) {
+    radio.addEventListener('change', syncAsrFieldVisibility);
+  });
+  els.clearAsrKeyBtn.addEventListener('click', function () {
+    clearingAsrKey = true;
+    els.asrApiKey.value = '';
+    els.asrKeyHint.textContent = '保存后将清除已保存 Key';
+    els.clearAsrKeyBtn.hidden = true;
+  });
+  els.clearIflytekKeyBtn.addEventListener('click', function () {
+    clearingIflytekKey = true;
+    els.iflytekApiKey.value = '';
+    els.iflytekKeyHint.textContent = '保存后将清除讯飞 APIKey';
+    els.clearIflytekKeyBtn.hidden = true;
+  });
+  els.clearIflytekSecretBtn.addEventListener('click', function () {
+    clearingIflytekSecret = true;
+    els.iflytekApiSecret.value = '';
+    els.iflytekKeyHint.textContent = '保存后将清除讯飞 APISecret';
+    els.clearIflytekSecretBtn.hidden = true;
+  });
+  els.clearTrKeyBtn.addEventListener('click', function () {
+    clearingTrKey = true;
+    els.trApiKey.value = '';
+    els.trKeyHint.textContent = '保存后将清除已保存 Key';
+    els.clearTrKeyBtn.hidden = true;
+  });
+
+  els.recordBtn.addEventListener('click', function () {
+    if (recordingActive) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  });
+  els.captionBtn.addEventListener('click', openCaptions);
+  els.captionCloseBtn.addEventListener('click', closeCaptions);
+  els.captionRecordBtn.addEventListener('click', function () {
+    if (recordingActive) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  });
+  els.captionFontDown.addEventListener('click', function () { adjustCaptionScale(-0.1); });
+  els.captionFontUp.addEventListener('click', function () { adjustCaptionScale(0.1); });
+  els.captionFullscreenBtn.addEventListener('click', toggleCaptionFullscreen);
+  els.captionLatestBtn.addEventListener('click', scrollCaptionLatest);
+  els.captionBody.addEventListener('scroll', function () {
+    var nearBottom = els.captionBody.scrollHeight - els.captionBody.scrollTop -
+      els.captionBody.clientHeight < 90;
+    captionFollow = nearBottom;
+    els.captionLatestBtn.hidden = nearBottom;
+  });
+  document.addEventListener('fullscreenchange', function () {
+    els.captionFullscreenBtn.textContent =
+      document.fullscreenElement === els.captionView ? '退出全屏' : '全屏';
+  });
+  els.dockStopBtn.addEventListener('click', stopRecording);
+  els.directionBtn.addEventListener('click', toggleDirection);
+  els.retranslateBtn.addEventListener('click', function () {
+    refreshTranslationForCurrentNote();
+  });
+
+  els.editor.addEventListener('input', function () {
+    var note = getCurrent();
+    if (!note) return;
+    note.text = els.editor.value;
+    note.welcome = false;
+    note.updatedAt = Date.now();
+    updateCharCount();
+    scheduleSave();
+    updateActiveNoteListItem();
+    if (!recordingActive) {
+      if ((note.translation || '').trim()) {
+        setTranslateState('stale', '原文已修改');
+        els.retranslateLabel.textContent = '重新翻译';
+      }
+      if (autoTranslateEnabled) scheduleAutoTranslation(900);
+    }
+  });
+
+  els.translationEditor.addEventListener('input', function () {
+    var note = getCurrent();
+    if (!note) return;
+    clearAutoTranslateTimer();
+    note.translation = els.translationEditor.value;
+    note.updatedAt = Date.now();
+    scheduleSave();
+    updateActiveNoteListItem();
+    if (!recordingActive) {
+      els.retranslateLabel.textContent = note.translation.trim() ? '重新翻译' : '全文翻译';
+      if (pendingTranslationCount === 0) {
+        setTranslateState('ready', note.translation.trim() ? '已校对' : translationIdleLabel());
+      }
+    }
+  });
+
+  els.titleInput.addEventListener('input', function () {
+    var note = getCurrent();
+    if (!note) return;
+    note.title = els.titleInput.value;
+    note.welcome = false;
+    note.updatedAt = Date.now();
+    scheduleSave();
+    updateActiveNoteListItem();
+  });
+
+  [els.editor, els.translationEditor, els.titleInput].forEach(function (element) {
+    element.addEventListener('blur', function () {
+      scheduleListRender();
+    });
+  });
+
+  els.titleInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      els.editor.focus();
+    }
+  });
+
+  els.searchInput.addEventListener('input', renderList);
+
+  els.helpBtn.addEventListener('click', function () {
+    openDialog(els.helpDialog);
+  });
+
+  document.querySelectorAll('[data-close]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var dialog = btn.closest('dialog');
+      if (dialog) dialog.close();
+    });
+  });
+
+  document.querySelectorAll('dialog').forEach(function (dialog) {
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+
+  els.deleteDialog.addEventListener('close', function () {
+    if (els.deleteDialog.returnValue === 'confirm' && pendingDeleteId) {
+      deleteNoteById(pendingDeleteId);
+    }
+    pendingDeleteId = null;
+  });
+
+  document.addEventListener('keydown', function (event) {
+    var openDialogEl = document.querySelector('dialog[open]');
+    var mod = event.ctrlKey || event.metaKey;
+
+    if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (document.querySelector('dialog[open]')) return;
+      saveNow();
+      showToast('已保存');
+      return;
+    }
+
+    if (event.altKey && !mod && event.key.toLowerCase() === 'n') {
+      event.preventDefault();
+      if (!openDialogEl) createNote();
+      return;
+    }
+
+    if (event.key === 'Escape' && captionOpen && !openDialogEl) {
+      if (!document.fullscreenElement) {
+        event.preventDefault();
+        closeCaptions();
+      }
+      return;
+    }
+
+    if (event.key === 'Escape' && recordingActive && !openDialogEl) {
+      event.preventDefault();
+      stopRecording();
+    }
+  });
+
+  window.addEventListener('beforeunload', function () {
+    saveNow();
+    if (recordingActive) {
+      try { recognition.stop(); } catch (e) { /* ignore */ }
+    }
+  });
+
+  els.editor.addEventListener('scroll', function () { /* keeps custom scrollbar responsive */ });
+
+  /* ── Boot ──────────────────────────────────────── */
+
+  var bootDirection = storageGet(DIRECTION_KEY);
+  if (DIRS[bootDirection]) currentDirection = bootDirection;
+
+  notes = loadNotes();
+
+  var savedActive = storageGet(ACTIVE_KEY);
+  var exists = false;
+  for (var i = 0; i < notes.length; i++) {
+    if (notes[i].id === savedActive) { exists = true; break; }
+  }
+  if (exists) {
+    currentId = savedActive;
+  } else if (notes.length) {
+    var newest = notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; })[0];
+    currentId = newest.id;
+  }
+
+  renderAll();
+  storageSet(ACTIVE_KEY, currentId);
+  saveNow();
+
+  loadConfig().then(function () {
+    return ensureTranslationStatus(true);
+  }).then(function (status) {
+    if (status && status.available) {
+      window.setTimeout(warmCurrentDirection, 900);
+    }
+  });
+
+  var isLocalServer = (location.protocol === 'http:' || location.protocol === 'https:') &&
+    (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  if (isLocalServer) {
+    var pingServer = function () {
+      fetch('/__shengjian_ping', { cache: 'no-store', keepalive: true }).catch(function () {});
+    };
+    pingServer();
+    window.setInterval(pingServer, 20000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') pingServer();
+    });
+  }
+
+  if (!SpeechRecognitionCtor) {
+    els.recordBtn.classList.add('unsupported');
+    els.recordBtn.title = '当前浏览器不支持语音识别，请用 Microsoft Edge 打开';
+  }
+})();
+</script>
+</body>
+</html>

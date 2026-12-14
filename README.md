@@ -28,6 +28,8 @@
 3. 双击 **`下载模型.bat`** 下载中英双向 ONNX 模型
 4. 双击 **`启动声笺.bat`** 开始使用
 
+也可以从 [GitHub Releases v1.0.0](https://github.com/uagen/shengjian/releases/tag/v1.0.0) 下载 `shengjian-models-onnx-v1.0.0.zip`，解压到项目根目录（会得到 `models/onnx/...`），效果与 `下载模型.bat` 相同。Release 中提供 SHA-256 校验文件。
+
 如果只打算使用讯飞流式识别 + AI 翻译，可以不下载本地模型；默认的本地翻译会显示不可用。
 
 ## 语音识别模式
